@@ -1,6 +1,6 @@
 # 002: Cricket
 
-**Status:** Implemented 2026-12-28, iPhone check pending: [plan](plan.md), [tasks](tasks.md)
+**Status:** Implemented 2026-12-28, checked on iPhone: [plan](plan.md), [tasks](tasks.md)
 **Feature set:** Play & Train
 **Priority:** P3
 **Depends on:** 001 (players, match setup, per-dart entry)

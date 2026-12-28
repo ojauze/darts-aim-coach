@@ -21,4 +21,4 @@ From [plan.md](plan.md). **[P]** marks tasks that can run in parallel within the
 
 ## Phase 4: integration
 - [x] **T012** Service worker files and cache bump; README; set this spec to **Implemented**.
-- [ ] **T013** On iPhone: play one 2-player and one 3-player Cricket game, with a round limit.
+- [x] **T013** On iPhone: play one 2-player and one 3-player Cricket game, with a round limit.

@@ -1,7 +1,7 @@
 # 002: Cricket, plan
 
 **Spec:** [spec.md](spec.md), Accepted 2026-12-27
-**Status:** Implemented 2026-12-28 (iPhone check pending)
+**Status:** Implemented 2026-12-28 (deployed and checked on iPhone)
 **Shipping order:** 6 of 7, after 006
 **Builds on:**
 - `x01.js` match formats (legs, sets, starter rotation), event sourcing via `replayEvents`;
