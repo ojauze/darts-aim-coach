@@ -1,6 +1,6 @@
 # 005: Stats and history
 
-**Status:** Implemented, 2026-12-28: [plan](plan.md), [tasks](tasks.md). Real-iPhone check (T021) pending.
+**Status:** Implemented, 2026-12-28: [plan](plan.md), [tasks](tasks.md). Deployed and checked on a real iPhone 2026-12-28.
 **Feature set:** Play & Train
 **Priority:** P1
 **Depends on:** 001 (match data and definitions). Also takes data from 002 and 004.

@@ -1,7 +1,7 @@
 # 005: Stats and history, plan
 
 **Spec:** [spec.md](spec.md), Accepted 2026-12-27
-**Status:** Implemented 2026-12-28; deviations noted in [tasks.md](tasks.md)
+**Status:** Implemented 2026-12-28, checked on a real iPhone the same day; deviations noted in [tasks.md](tasks.md)
 **Shipping order:** 2 of 7, after 001
 **Builds on:** 001 Phase 0 (`store.js`, players, router) and `x01.js` replay
 

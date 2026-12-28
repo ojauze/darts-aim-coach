@@ -32,4 +32,4 @@ From [plan.md](plan.md). **[P]** marks tasks that can run in parallel within the
 ## Phase 4: integration
 - [x] **T019** Add `js/stats.js` and `js/stats-ui.js` to the service worker; bump `CACHE`. `CACHE` is now `aim-coach-v5`.
 - [x] **T020** Seed 120 fake matches in a dev-only helper; check the Stats tab stays smooth at 375 × 667. **Deviation:** no helper ships in the app. The 120 matches were generated in the browser console during the check (per-dart, two players, eight against a bot, eight aim sessions); the tab stayed smooth at 375 × 667 and every figure matched an independent replay.
-- [ ] **T021** Set this spec to **Implemented**; deploy; check on iPhone.
+- [x] **T021** Set this spec to **Implemented**; deploy; check on iPhone. Deployed 2026-12-28 (commit 0c69c01); checked on the owner's iPhone 2026-12-28.
