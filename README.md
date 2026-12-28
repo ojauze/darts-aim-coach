@@ -43,6 +43,8 @@ On Android, Chrome offers **Install app** from its menu.
 | `js/stats.js` | Stats maths: match summaries, records, rolling averages, doubles breakdown, CSV (no screen code) |
 | `js/stats-ui.js` | Stats tab: overview, trend charts, records, history, match detail, doubles, export and import |
 | `js/checkout.js` | Checkout routes for every score and rule, generated from ranking rules; set-up advice (no screen code) |
+| `js/skill-checkout.js` | Checkout advice for the player's spread: chance of finishing this visit, expected visits, best aims (no screen code; runs in the worker) |
+| `bench.html` | Timing page for the skill-aware advice, to run on a phone |
 | `js/train-ui.js` | Train tab: the checkout reference table |
 | `tests/` | Node tests for the aim engine, the X01 rules, checkout routes, the stats maths and storage; `tests/fixtures/` holds the published checkout chart the routes are compared with |
 | `specs/` | Specs, plans and tasks (spec-driven development) |
@@ -55,7 +57,7 @@ Saved data lives on the device in IndexedDB (database `aim-coach`). Data saved b
 
 ## Updating
 
-Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js` (currently `aim-coach-v6`) to a new name.
+Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js` (currently `aim-coach-v7`) to a new name.
 
 ## Checks
 

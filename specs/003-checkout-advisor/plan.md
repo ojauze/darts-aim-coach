@@ -1,7 +1,7 @@
 # 003: Checkout advisor, plan
 
 **Spec:** [spec.md](spec.md), Accepted 2026-12-27
-**Status:** Phase 1 implemented 2026-12-28; deviations in [tasks.md](tasks.md) and under "Deviations" below
+**Status:** Phase 1 implemented and checked on iPhone 2026-12-28; phase 2 maths built 2026-12-28 (iPhone timing pending); deviations in [tasks.md](tasks.md) and under "Deviations" below
 **Shipping order:** 3 of 7, after 001 and 005
 **Builds on:**
 - `x01.js`: `dartScore`, `isFinishingDart`, `minDartsToFinish`;
@@ -131,3 +131,13 @@ W(s) is the expected number of visits to check out from s at the start of a visi
 - **Ranking, as built** (`RANKING` in `js/checkout.js`): fewest darts; no bull and no double or bull before the last dart; fewest trebles before the last dart (a single sets up more safely); set-up trebles from 10 to 20; start on T20 or T19 when that still leaves a preferred double or D4; preferred finishing dart (D20, D16, D12, D8, D18, D10, then even doubles, then odd, high to low; under straight-out singles first); best first and second set-up dart; the miss-into-single leave; higher first dart. Two changes from the plan, both found by the chart test: D12 moved above D8 and D18, and the singles-before-trebles and 10-to-20 rules were added.
 - **Search:** routes are enumerated once per rule, on first use: about 30 ms on a laptop, so no precomputed table ships.
 - **Set-up advice in standard mode** is shown for bogey numbers and when the darts left can't finish, at 170 or below. It aims to leave the fewest darts next, then the best double (62 with one dart: T10, leaving 32). Above 170 nothing is shown: that advice needs the visits-to-finish model of FR-013 (phase 2).
+
+## Deviations (phase 2, 2026-12-28)
+
+- **Where the maths lives.** `js/skill-checkout.js` is a pure module like `checkout.js`, so the tests run it under Node. The worker loads it with `importScripts` on the first `advice` message, which builds the whole model (hit matrix, W, V) in 40 ms slices and posts the result.
+- **82 aim points, not 62.** Each single has two centres, the inner and outer single, and the outer bull is aimed at its own ring. Outcomes are 63, not 83: a single scores the same in either part of its sector.
+- **Fine grid for tight spreads.** Under 3 mm, the hit matrix samples every σ/3 mm, not 1 mm; otherwise a 1 mm spread hits its target with too coarse a probability.
+- **One loop for W.** The Newton/Dinkelbach iteration runs for every s from 2 to 501. Above 181 it settles in one or two steps, so no separate per-dart DP is needed. With memoised one-dart lines the whole model takes 0.3 s at σ 10 mm and 1.4 s at 50 mm on a Mac.
+- **W rises overall, not at every step.** Some low scores are harder than higher ones: from 2, only D1 finishes and a single 1 busts, so W(2) > W(62) at σ 20 mm. The test checks W(s + 60) ≥ W(s) from 41 up and that 60-point block averages rise.
+- **Sanity test at 1 mm, not under 3 mm.** At 1 mm the first aim matches the standard route for all 162 finishes. From 1.5 mm the model rightly prefers the bull for many set-ups (a 6.35 mm circle is a surer target than an 8 mm treble band at that accuracy), so agreement drops to 82% at 1.5 mm.
+- **Standard route preferred when it is as good.** Among aims within 0.5 points of the best chance, the standard route's first dart is chosen when its expected visits after the dart are within 0.01 of the fewest. Otherwise the fewest visits wins (AS-6). Players know the standard routes, so a different aim is shown only when it is worth it.

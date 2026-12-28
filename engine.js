@@ -287,7 +287,7 @@ var Darts = (function () {
   var inWorker = typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope;
   if (typeof module !== 'undefined' && module.exports) module.exports = Darts;
   if (!inWorker) return;
-  var pathJob = 0;
+  var pathJob = 0, adviceJob = 0;
   self.onmessage = function (ev) {
     var m = ev.data;
     try {
@@ -297,6 +297,20 @@ var Darts = (function () {
       } else if (m.type === 'fit') {
         var res = m.model === 'general' ? Darts.fitGeneral(m.throws) : Darts.fitSimple(m.throws);
         self.postMessage({ id: m.id, result: res });
+      } else if (m.type === 'advice') {
+        // Spec 003 (T012): skill-aware checkout model for one spread and rule, in slices with progress.
+        // A newer advice request cancels this one.
+        if (typeof SkillCheckout === 'undefined') importScripts('js/x01.js', 'js/checkout.js', 'js/skill-checkout.js');
+        var ajob = ++adviceJob, t0 = Date.now();
+        var prefer = function (s, d) { var r = Checkout.route(m.rule, s, d); return r ? Checkout.code(r[0]) : null; };
+        var b = SkillCheckout.builder(m.S, m.rule, { prefer: prefer });
+        var slice = function () {
+          if (ajob !== adviceJob) { self.postMessage({ id: m.id, cancelled: true }); return; }
+          var f = b.step(40);
+          if (f < 1) { self.postMessage({ id: m.id, progress: f }); setTimeout(slice, 0); return; }
+          self.postMessage({ id: m.id, result: SkillCheckout.toData(b.model()), ms: Date.now() - t0 });
+        };
+        slice();
       } else if (m.type === 'path') {
         var job = ++pathJob, sig = m.from || 0, step = m.step || 0.5, to = m.to || 100;
         var tick = function () {

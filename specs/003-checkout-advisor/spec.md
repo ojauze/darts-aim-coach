@@ -1,6 +1,6 @@
 # 003: Checkout advisor
 
-**Status:** Phase 1 (standard routes, checkout line, reference table) implemented 2026-12-28; phases 2–4 (skill-aware advice) planned. [Plan](plan.md), [tasks](tasks.md).
+**Status:** Phase 1 (standard routes, checkout line, reference table) implemented and checked on iPhone 2026-12-28. Phase 2 (skill-aware maths) built 2026-12-28, iPhone timing pending; phases 3–4 (cache and screens) planned. [Plan](plan.md), [tasks](tasks.md).
 **Feature set:** Play & Train, with an optional link to the aim coach
 **Priority:** P2
 **Depends on:** 001 (remaining score, darts left in the visit, checkout rule). Optionally 000 (player's σ).

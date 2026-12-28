@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aim Coach · advice timing</title>
+<style>
+  body { font: 16px/1.5 -apple-system, system-ui, sans-serif; margin: 24px; max-width: 34em; }
+  button { font: inherit; padding: 10px 18px; }
+  table { border-collapse: collapse; margin-top: 16px; }
+  td, th { padding: 4px 14px 4px 0; text-align: left; }
+  td:nth-child(n+2) { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<h1>Skill-aware advice timing</h1>
+<p>Builds the checkout model in the background worker for three spreads, as the app will (spec 003, T013).
+Keep the screen on until it finishes; it takes a few seconds.</p>
+<button id="go">Run timing</button>
+<table><thead><tr><th>Spread</th><th>Time</th><th>40 left, 3 darts</th></tr></thead><tbody id="out"></tbody></table>
+<p id="note"></p>
+<script src="engine.js"></script>
+<script src="js/x01.js"></script>
+<script src="js/checkout.js"></script>
+<script src="js/skill-checkout.js"></script>
+<script>
+  var out = document.getElementById('out'), note = document.getElementById('note'), go = document.getElementById('go');
+  function run(sigma) {
+    return new Promise(function (done) {
+      var w = new Worker('engine.js'), t0 = performance.now();
+      w.onmessage = function (e) {
+        var m = e.data;
+        if (m.progress !== undefined) return;
+        w.terminate();
+        var model = SkillCheckout.fromData(m.result), a = SkillCheckout.advise(model, 40, 3);
+        done({ sigma: sigma, ms: performance.now() - t0, inWorker: m.ms, advice: a.aim.label + ', ' + a.pct + '%' });
+      };
+      w.postMessage({ type: 'advice', id: 1, S: [sigma * sigma, 0, sigma * sigma], rule: 'double' });
+    });
+  }
+  go.onclick = async function () {
+    go.disabled = true; out.textContent = ''; note.textContent = 'Working…';
+    var worst = 0;
+    for (var s of [10, 25, 50]) {
+      var r = await run(s);
+      worst = Math.max(worst, r.ms);
+      out.insertAdjacentHTML('beforeend', '<tr><td>' + s + ' mm</td><td>' + (r.ms / 1000).toFixed(1) + ' s</td><td>' + r.advice + '</td></tr>');
+    }
+    note.textContent = worst <= 4000 ? 'All under 4 s: the full set of aims is fast enough.' : 'Over 4 s: the plan falls back to fewer set-up aims.';
+    go.disabled = false;
+  };
+</script>
+</body>
+</html>
