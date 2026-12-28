@@ -1,7 +1,7 @@
 # 007: Voice caller, plan
 
 **Spec:** [spec.md](spec.md), Accepted 2026-12-27
-**Status:** Planned
+**Status:** Implemented 2026-12-28 (iPhone check pending)
 **Shipping order:** 7 of 7
 **Builds on:** the 001 game screen and its event bus (`util.js`); Dartbot visits (006) are called the same way as human visits.
 
@@ -82,3 +82,14 @@ Only `fr` ships. Another language means a new table and a number-words function 
 |---|---|
 | A French voice mispronounces a word form | Words are generated, so a single table fix covers every call |
 | iOS drops speech after the app is backgrounded | Re-unlock on the next tap; document it in the setting's help text |
+
+## Deviations (2026-12-28)
+
+- **One event, not five.** The game screen emits a single bus event, `call`, after each finished visit (human or Dartbot): `{ total, bust, next: { name, remaining, finishable } }`, or `{ won: 'leg' | 'set' | 'match' }` when a leg ends. `Voice.phrasesFor(event, level)` turns it into the phrases. Nothing is called mid-visit, nor for a leg abandoned at 60 visits.
+- **Score and remaining in one entry.** After a visit, the score call and the next player's "il vous reste" are queued together after one `cancel()`. Cancelling between them (FR-005 read literally) would cut the score call off.
+- **No name in a solo match:** "Il vous reste quarante".
+- **The winning visit** is called "Jeu, et la manche !" (or le set, le match) without its score, as a caller would. A single-leg match ends with "Jeu, et le match !".
+- **iOS unlock after a reload.** Besides the toggle tap, the first tap of a session (any tap, while calls are on) speaks a silent phrase, so a Dartbot visit, which starts from a timer, can be called.
+- **Settings** sit in a "Voice calls" dialog opened from X01 setup and from the Match menu, not a separate gear menu. It is hidden for Cricket, which has no calls yet.
+- **Silent switch note.** The settings already say that some iPhones mute calls with the silent switch; T011 checks it on a real iPhone.
+- **Latency logging.** Open the app with `?debug` to log, for each call, the time from the entry to the voice starting.

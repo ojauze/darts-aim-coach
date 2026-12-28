@@ -18,6 +18,8 @@ The **Stats** tab shows each player's averages, first 9, checkout percentage and
 
 The **Train** tab has six solo drills, each with one score to beat: Around the clock (any segment, doubles or trebles, optional skip-ahead), Bob's 27, 121 checkout, doubles practice (one double or random), target practice (tap where darts land to see which way you miss) and Scoring 99. The target is named in large type and lit up on the board, Undo works, a drill in progress survives closing the app, and the finish screen shows your best and a chart of your last 20 attempts. Finished drills appear in the Stats history.
 
+**Voice calls** (in X01 match setup, or the Match menu during a game) call each visit aloud in French with the device's own voice: "Cent quarante !", "Pas de score", "Jeu, et la manche !", and optionally what a player has left when they can finish ("Anna, il vous reste trente-deux"). Pick the voice and speed and try it with Test. Calls are off by default, also show on screen, and need no network. On iPhone, a French voice can be added in Settings › Accessibility › Spoken Content › Voices.
+
 Choose **Cricket** in match setup to play 15–20 and the bull for one to four players, with points or without (first to close everything wins), and an optional limit of 15, 20 or 25 rounds (then most points wins, then most marks). Marks are drawn as /, X and Ⓧ on a chalk-style board, closed numbers are struck through, and each dart is entered on a keypad of 15–20, 25, Bull and Miss (or tap a number on the board for a single). Legs and sets work as in X01. The Stats tab shows marks per round (MPR) over time, best MPR and most marks in a visit, and lists Cricket matches in the history.
 
 In match setup, **Add Dartbot…** adds a computer opponent. Pick its level as a 3-dart average from 20 to 110, and an oval spread (wider up and down, like most players) or a round one, or let it copy a player's own level from their aim-coach spread or their recent average. The bot aims at real targets (T20, then the standard checkout route) and each dart lands where a player with that spread would put it, so its scores, busts and missed doubles vary from visit to visit. Its darts appear on the board one at a time (all at once with Fast in the Match menu, or when the device asks for reduced motion). Undo takes back your last entry together with the bot visit after it, and the bot then throws the same darts again. A leg that reaches 60 visits is abandoned with no winner and left out of stats.
@@ -55,6 +57,8 @@ On Android, Chrome offers **Install app** from its menu.
 | `js/formats.js` | Match formats shared by X01 and Cricket: legs, sets, who throws first |
 | `js/cricket.js` | Cricket rules: marks, points, wins, round limit, MPR (no screen code) |
 | `js/cricket-ui.js` | Cricket game screen: the marks board, keypad, leg and match overlays |
+| `js/voice.js` | Voice calls: French number words, the phrase table, which calls a game event makes (no screen code) |
+| `js/voice-ui.js` | Voice call settings, the on-screen call line, and speaking the calls |
 | `js/bot.js` | Dartbot: spread, aiming policy, where each dart lands, leg simulation (no screen code) |
 | `js/bot-levels.js` | The spread for each Dartbot level, written by `tools/calibrate-bot.js` |
 | `tools/calibrate-bot.js` | Calibrates the Dartbot levels by simulating legs (Node only, not shipped) |
@@ -71,7 +75,7 @@ Saved data lives on the device in IndexedDB (database `aim-coach`). Data saved b
 
 ## Updating
 
-Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js` (currently `aim-coach-v11`) to a new name.
+Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js` (currently `aim-coach-v12`) to a new name.
 
 ## Checks
 

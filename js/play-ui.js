@@ -52,7 +52,7 @@ function renderSetup() {
   const s = P.settings, f = s.format, cr = P.game === 'cricket';
   $('pLoading').hidden = P.ready;
   seg($('oGame'), [['x01', 'X01'], ['cricket', 'Cricket']], P.game, v => { P.game = v; $('pMsg').textContent = ''; renderSetup(); });
-  $('optStart').hidden = cr; $('optInOut').hidden = cr; $('optCricket').hidden = !cr;
+  $('optStart').hidden = cr; $('optInOut').hidden = cr; $('optCricket').hidden = !cr; $('optVoice').hidden = cr; // 007: X01 calls only
   seg($('oVar'), [['points', 'Points'], ['nopoints', 'No points']], P.cricket.variant, v => { P.cricket.variant = v; renderSetup(); });
   seg($('oLimit'), Cricket.LIMITS.map(v => [v, v ? v : 'None']), P.cricket.roundLimit, v => { P.cricket.roundLimit = +v; renderSetup(); });
   seg($('oStart'), X01.START_SCORES.map(v => [v, v]), s.startScore, v => { s.startScore = +v; renderSetup(); });
@@ -310,7 +310,21 @@ function commit(event) {
   P.st = r.state; vpad.clear(); keypad.reset(); P.showStd = false;
   saveMatch(); renderGame(); announce();
   if (P.st.last) showEnd();
+  call();
   return true;
+}
+// Spec 007 T004: after a visit (human or bot) or a won leg, tell the voice caller what happened. Nothing
+// mid-visit, and nothing for a leg abandoned at the visit cap.
+function call() {
+  const st = P.st, L = st.last;
+  if (L) { if (!L.abandoned) bus.emit('call', { won: L.matchWinner !== undefined ? 'match' : L.setWinner !== undefined ? 'set' : 'leg' }); return; }
+  const l = leg(), last = l.visits[l.visits.length - 1];
+  if (l.visit || !last) return;
+  const p = l.turn, rem = l.remaining[p];
+  bus.emit('call', {
+    total: last.total, bust: last.bust,
+    next: { name: P.match.playerIds.length > 1 ? pname(p) : null, remaining: rem, finishable: l.checkedIn[p] && rem <= 170 && X01.minDartsToFinish(st.rule, rem) <= 3 },
+  });
 }
 function announce() {
   const l = leg(), done = P.st.last;
@@ -570,6 +584,7 @@ function finishBot(run) {
   P.st = st; P.showStd = false;
   saveMatch(); renderGame(); announce();
   if (P.st.last) showEnd();
+  call();
 }
 // Match menu: the bot's pace (FR-005)
 function renderBotSettings(hide) {

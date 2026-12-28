@@ -136,6 +136,13 @@ textarea{width:100%;min-height:90px;font:15px/1.4 ui-monospace,Menlo,monospace;b
 .seats li .bt{font-size:12px;color:var(--mute);font-weight:500;margin-left:6px}
 .pcard .vd i.aim{font-style:normal}
 #bpad.botturn .drow #gMiss{visibility:hidden}
+/* Voice calls (spec 007 FR-006): the call, on screen for 2 s */
+.callline{position:fixed;inset:auto;left:50%;top:calc(env(safe-area-inset-top,0px) + 62px);transform:translateX(-50%);margin:0;border:0;
+  max-width:calc(100vw - 32px);padding:8px 18px;border-radius:22px;background:var(--ink);color:var(--bg);font:800 22px/1.15 var(--disp);
+  text-align:center;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+.callline.show{opacity:1}
+.callline:not(:popover-open):not(.show){display:none}
+@media(prefers-reduced-motion:reduce){.callline{transition:none}}
 /* Cricket board (spec 002 FR-008): marks as / X Ⓧ glyphs with words for screen readers */
 .cgame{gap:6px}
 .cboard{display:grid;gap:2px;border-radius:14px;overflow:hidden;background:var(--line);border:2px solid var(--line);margin-bottom:auto}
@@ -349,6 +356,7 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
         </form>
         <p class="sub" id="pMsg" role="status"></p>
       </div>
+      <div class="opt" id="optVoice"><button class="chip" id="voiceBtn" type="button">Voice calls: Off</button></div>
       <button class="primary" id="startMatch">Start match</button>
       <p class="sub" id="pResumeErr" role="alert" hidden></p>
     </div>
@@ -642,6 +650,28 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
   <div class="drow"><button class="ghost danger" id="dsStop">Stop drill</button><button class="primary" id="dsKeep" style="margin-left:auto">Keep going</button></div>
 </dialog>
 
+<dialog id="voiceDlg" aria-labelledby="voTitle">
+  <h2 id="voTitle">Voice calls</h2>
+  <p class="sub" id="voUnsupported" hidden>This browser has no speech voices, so scores can't be called aloud here.</p>
+  <div id="voBody">
+    <p class="sub">Scores are called in French with your device's own voice, and also shown on screen.</p>
+    <div class="opt"><span class="lab" id="lVoLevel">Call</span>
+      <div class="seg" role="group" aria-labelledby="lVoLevel" id="voLevel">
+        <button data-v="off" type="button">Off</button><button data-v="scores" type="button">Scores</button><button data-v="remaining" type="button">Scores and remaining</button>
+      </div>
+    </div>
+    <p class="sub" id="voOff">“Scores” calls each visit (“Cent quarante !”, “Pas de score”) and “Jeu, et la manche !”. “Scores and remaining” also says what a player has left when they can finish (“Anna, il vous reste trente-deux”).</p>
+    <div class="opt" id="voVoiceBox"><label class="lab" for="voVoice">Voice</label><select class="field" id="voVoice"></select></div>
+    <p class="sub" id="voNoFrench" hidden>No French voice is installed. On iPhone, add one in Settings › Accessibility › Spoken Content › Voices › French, then come back.</p>
+    <div class="opt"><span class="lab" id="lVoRate">Speed</span>
+      <div class="advsl"><input type="range" id="voRate" min="0.8" max="1.3" step="0.05" aria-labelledby="lVoRate"><output id="voRateOut">1×</output></div>
+    </div>
+    <p class="sub">Hear nothing? Check the volume. Some iPhones also mute calls when the silent switch is on.</p>
+  </div>
+  <div class="drow"><button class="ghost" id="voTest" type="button">Test</button><button class="primary" id="voClose" type="button" style="margin-left:auto">Done</button></div>
+</dialog>
+<p class="callline" id="callLine" popover="manual" aria-live="polite"></p>
+
 <dialog id="botDlg" aria-labelledby="botTitle">
   <h2 id="botTitle">Add a Dartbot</h2>
   <p class="sub">The bot aims like a player and its darts scatter around the aim, so its scores, busts and missed doubles vary from visit to visit.</p>
@@ -657,6 +687,7 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
 <dialog id="menuDlg" aria-labelledby="menuTitle">
   <h2 id="menuTitle">Match</h2>
   <p class="sub" id="menuSub"></p>
+  <div class="drow"><button class="ghost" id="menuVoiceBtn" type="button">Voice calls: Off</button></div>
   <div class="advset" id="menuBot" hidden></div>
   <div class="advset" id="menuAdvice" hidden></div>
   <div class="drow" id="menuBtns"></div>
@@ -679,6 +710,8 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
 <script src="js/skill-checkout.js"></script>
 <script src="js/advice.js"></script>
 <script src="js/stats.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/voice-ui.js"></script>
 <script src="js/cricket-ui.js"></script>
 <script src="js/play-ui.js"></script>
 <script src="js/stats-ui.js"></script>
