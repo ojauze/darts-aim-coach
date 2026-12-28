@@ -294,14 +294,14 @@ function drawChart() {
   for (const s of [0, 25, 50, 75, 100]) g += `<text x="${X(s)}" y="${H - 6}" text-anchor="middle">${s}</text>`;
   if (path.length > 1) {
     const line = k => path.map((p, i) => `${i ? 'L' : 'M'}${X(p.sigma).toFixed(1)},${Y(p[k]).toFixed(1)}`).join('');
-    g += `<path d="${line('t20')}" fill="none" stroke="#d8322b" stroke-width="2" stroke-dasharray="5 4"/>`;
+    g += `<path d="${line('t20')}" fill="none" stroke="#ff5a4d" stroke-width="2" stroke-dasharray="5 4"/>`;
     g += `<path d="${line('v')}" fill="none" stroke="${ink}" stroke-width="2.4"/>`;
     const last = path[path.length - 1];
     g += `<text class="lab" x="${X(last.sigma) + 6}" y="${Y(last.v) - 4}" style="fill:${ink}">Best spot</text>`;
-    g += `<text class="lab" x="${X(last.sigma) + 6}" y="${Y(last.t20) + 13}" style="fill:#d8322b">Treble 20</text>`;
+    g += `<text class="lab" x="${X(last.sigma) + 6}" y="${Y(last.t20) + 13}" style="fill:#ff5a4d">Treble 20</text>`;
   }
   const v = +sig.value;
-  g += `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}" stroke="#1f8a4c" stroke-width="2"/>`;
+  g += `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}" stroke="#0da1fd" stroke-width="2"/>`;
   svg.innerHTML = g;
 }
 

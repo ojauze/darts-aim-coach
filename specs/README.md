@@ -42,6 +42,7 @@ A spec moves through these statuses: **Draft → Accepted → Planned → Implem
 | [006](006-dartbot/spec.md) | Dartbot computer opponent | P2 | Implemented (deployed and checked on iPhone) |
 | [007](007-voice-caller/spec.md) | Voice caller | P3 | Implemented (deployed and checked on iPhone) |
 | [008](008-training-stats/spec.md) | Training stats, and doubles from drills | P2 | Implemented (deployed and checked on iPhone) |
+| [010](010-arena-style/spec.md) | Arena style (dark, inspired by the PDC tournament hub) | P3 | In progress |
 
 All open questions were resolved on 2026-12-27; each spec ends with its decisions log. Every Play & Train spec now has a `plan.md` and `tasks.md`. The 001 plan also holds the shared groundwork (file split, IndexedDB storage, shared players, tab bar, Node tests) that later plans build on.
 

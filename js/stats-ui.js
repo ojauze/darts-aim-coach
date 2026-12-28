@@ -141,7 +141,7 @@ function drawCricket(entries) {
   const roll = Stats.rolling(pts.map(p => p.v), S.win).map((v, i) => ({ t: pts[i].t, v })), lastR = roll[roll.length - 1].v;
   chart($('scChart'), 160, [
     { points: pts, kind: 'dots', color: getComputedStyle(document.body).color },
-    { points: roll, kind: 'line', color: '#d8322b', label: `Last ${S.win}: ${lastR.toFixed(2)}` },
+    { points: roll, kind: 'line', color: '#ff5a4d', label: `Last ${S.win}: ${lastR.toFixed(2)}` },
   ], pts[0].t, pts[pts.length - 1].t, 4);
   $('scChart').setAttribute('aria-label', `Marks per round over ${plural(pts.length, 'match')}. Rolling ${S.win}-match MPR now ${lastR.toFixed(2)}.`);
   $('scNote').textContent = `Dots are single matches; the red line averages the last ${S.win}. Every mark counts, on closed numbers too.`;
@@ -183,7 +183,7 @@ function drawTrain(list, s, o) {
   const lower = s.better === 'lower';
   chart($('stChart'), 160, [
     { points: pts, kind: 'dots', color: getComputedStyle(document.body).color },
-    { points: roll, kind: 'line', color: '#d8322b', label: `Last ${S.win}: ${+lastR.toFixed(S.tDrill === 's99' ? 2 : 1)}` },
+    { points: roll, kind: 'line', color: '#ff5a4d', label: `Last ${S.win}: ${+lastR.toFixed(S.tDrill === 's99' ? 2 : 1)}` },
   ], pts[0].t, pts[pts.length - 1].t + (pts.length === 1 ? 1 : 0), 4);
   $('stChart').setAttribute('aria-label', `Score over ${plural(pts.length, 'attempt')}. Rolling ${S.win}-attempt average now ${trainValue(S.tDrill, o, lastR)}; ${lower ? 'lower' : 'higher'} is better.`);
   $('stNote').textContent = `Dots are single attempts; the red line averages the last ${S.win}. ${lower ? 'Lower is better.' : 'Higher is better.'}`;
@@ -270,7 +270,7 @@ function drawTrends(entries) {
     const lastR = roll[roll.length - 1].v;
     chart($('sAvgChart'), 180, [
       { points: pts, kind: 'dots', color: ink },
-      { points: roll, kind: 'line', color: '#d8322b', label: `Last ${S.win}: ${lastR.toFixed(1)}` },
+      { points: roll, kind: 'line', color: '#ff5a4d', label: `Last ${S.win}: ${lastR.toFixed(1)}` },
     ], x0, x1, 4);
     const first = roll[0].v, trend = pts.length < 3 ? '' : lastR > first + 1 ? ' and rising' : lastR < first - 1 ? ' and falling' : ' and steady';
     $('sAvgChart').setAttribute('aria-label', `3-dart average over ${plural(pts.length, 'match')}. Rolling ${S.win}-match average now ${lastR.toFixed(1)}${trend}.`);
@@ -279,7 +279,7 @@ function drawTrends(entries) {
   $('sSigBox').hidden = !sig.length && !S.sessions.some(s => s.playerId === S.pid && !s.sample);
   if (sig.length) {
     const lastS = sig[sig.length - 1].v;
-    chart($('sSigChart'), 120, [{ points: sig, kind: 'line', color: '#1f8a4c', label: `σ ${lastS.toFixed(1)}` }], x0, x1);
+    chart($('sSigChart'), 120, [{ points: sig, kind: 'line', color: '#0da1fd', label: `σ ${lastS.toFixed(1)}` }], x0, x1);
     $('sSigChart').setAttribute('aria-label', `Aim-coach spread over ${plural(sig.length, 'session')}, latest ${lastS.toFixed(1)} mm. Lower is more accurate.`);
     $('sSigChart').hidden = false;
     $('sSigNote').textContent = 'In millimetres, from aim-coach sessions of 10 darts or more. Lower means more accurate.';
