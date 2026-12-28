@@ -140,7 +140,23 @@ var X01 = (function () {
     ps.avg = ps.darts ? 3 * ps.points / ps.darts : 0;
     ps.first9 = ps.first9Darts ? 3 * ps.first9Points / ps.first9Darts : 0;
     ps.checkoutPct = ps.dartsAtDouble ? ps.checkouts / ps.dartsAtDouble : null;
-    if (v.checkout) legWon(st, leg, p); else leg.turn = (p + 1) % st.n;
+    if (v.checkout) legWon(st, leg, p);
+    else if (leg.visits.length >= VISIT_CAP) abandonLeg(st, leg);
+    else leg.turn = (p + 1) % st.n;
+  }
+  // Spec 006 FR-009: a leg that reaches 60 visits (all players) ends with no winner and is left out of the
+  // averages; a new leg starts and the first thrower rotates as usual. The leg's visits are kept for history.
+  var VISIT_CAP = 60;
+  function abandonLeg(st, leg) {
+    leg.abandoned = true; leg.winner = null;
+    leg.visits.forEach(function (v) {
+      var ps = st.players[v.playerIdx];
+      ps.darts -= v.dartsUsed; ps.points -= v.total; ps.visits--; ps.dartsAtDouble -= v.dartsAtDouble;
+      ps.avg = ps.darts ? 3 * ps.points / ps.darts : 0;
+      ps.checkoutPct = ps.dartsAtDouble ? ps.checkouts / ps.dartsAtDouble : null;
+    });
+    st.last = { leg: leg.index, abandoned: true };
+    startLeg(st);
   }
   function legWon(st, leg, p) {
     var f = st.settings.format;
@@ -247,7 +263,7 @@ var X01 = (function () {
   }
 
   return {
-    START_SCORES: START_SCORES, RULES: RULES, IMPOSSIBLE_TOTALS: IMPOSSIBLE_TOTALS,
+    START_SCORES: START_SCORES, RULES: RULES, IMPOSSIBLE_TOTALS: IMPOSSIBLE_TOTALS, VISIT_CAP: 60,
     dartScore: dartScore, isFinishingDart: isFinishingDart, isImpossibleTotal: isImpossibleTotal, minDartsToFinish: minDartsToFinish,
     oneDartFinishes: function (rule) { return FIN1[rule]; },
     normalizeSettings: normalizeSettings, newMatch: newMatch, dartEvent: dartEvent, visitEvent: visitEvent,

@@ -39,7 +39,7 @@ A spec moves through these statuses: **Draft → Accepted → Planned → Implem
 | [003](003-checkout-advisor/spec.md) | Checkout advisor | P2 | Implemented (deployed and checked on iPhone) |
 | [004](004-training-drills/spec.md) | Training drills | P2 | Implemented (deployed and checked on iPhone) |
 | [005](005-stats-history/spec.md) | Stats and history | P1 | Implemented (deployed and checked on iPhone) |
-| [006](006-dartbot/spec.md) | Dartbot computer opponent | P2 | Planned |
+| [006](006-dartbot/spec.md) | Dartbot computer opponent | P2 | Implemented (iPhone check pending) |
 | [007](007-voice-caller/spec.md) | Voice caller | P3 | Planned |
 
 All open questions were resolved on 2026-12-27; each spec ends with its decisions log. Every Play & Train spec now has a `plan.md` and `tasks.md`. The 001 plan also holds the shared groundwork (file split, IndexedDB storage, shared players, tab bar, Node tests) that later plans build on.

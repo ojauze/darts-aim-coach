@@ -130,6 +130,12 @@ textarea{width:100%;min-height:90px;font:15px/1.4 ui-monospace,Menlo,monospace;b
 .seats li button{width:44px;height:44px;border-radius:10px;font-size:18px;color:var(--mute)}
 .seats li button:disabled{opacity:.3}
 .chips .chip.add::before{content:"+";font-weight:700;margin-right:2px}
+.chips .chip.bot{border-style:dashed}
+.chips .chip.addbot{border-style:dashed;color:var(--mute)}
+.chips .chip[aria-pressed=true].mine{border-color:var(--red);color:var(--red)}
+.seats li .bt{font-size:12px;color:var(--mute);font-weight:500;margin-left:6px}
+.pcard .vd i.aim{font-style:normal}
+#bpad.botturn .drow #gMiss{visibility:hidden}
 /* the game fills the screen: scores at the top, entry keys at the bottom near the thumb */
 #v-play.on{min-height:100%}
 .pgame{display:flex;flex-direction:column;gap:8px}
@@ -576,9 +582,22 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
   <div class="drow"><button class="ghost danger" id="dsStop">Stop drill</button><button class="primary" id="dsKeep" style="margin-left:auto">Keep going</button></div>
 </dialog>
 
+<dialog id="botDlg" aria-labelledby="botTitle">
+  <h2 id="botTitle">Add a Dartbot</h2>
+  <p class="sub">The bot aims like a player and its darts scatter around the aim, so its scores, busts and missed doubles vary from visit to visit.</p>
+  <div class="opt"><span class="lab" id="lBotLv">Level: its 3-dart average</span>
+    <div class="advsl"><input type="range" id="botLevel" min="20" max="110" step="5" value="50" aria-labelledby="lBotLv"><output id="botLvOut">50</output></div>
+  </div>
+  <div class="opt"><span class="lab" id="lBotShape">Spread</span><div class="seg" role="group" aria-labelledby="lBotShape" id="botShape"></div></div>
+  <div class="opt" id="botMineBox"><span class="lab">Or play someone's level</span><div class="chips" id="botMine"></div></div>
+  <p class="sub" id="botNote" role="status"></p>
+  <div class="drow"><button class="ghost" id="botCancel" type="button">Cancel</button><button class="primary" id="botAdd" type="button" style="margin-left:auto">Add bot</button></div>
+</dialog>
+
 <dialog id="menuDlg" aria-labelledby="menuTitle">
   <h2 id="menuTitle">Match</h2>
   <p class="sub" id="menuSub"></p>
+  <div class="advset" id="menuBot" hidden></div>
   <div class="advset" id="menuAdvice" hidden></div>
   <div class="drow" id="menuBtns"></div>
 </dialog>
@@ -593,6 +612,8 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
 <!-- Play & Train load last: the aim coach keeps working if they fail (constitution §5) -->
 <script src="js/x01.js"></script>
 <script src="js/checkout.js"></script>
+<script src="js/bot-levels.js"></script>
+<script src="js/bot.js"></script>
 <script src="js/skill-checkout.js"></script>
 <script src="js/advice.js"></script>
 <script src="js/stats.js"></script>

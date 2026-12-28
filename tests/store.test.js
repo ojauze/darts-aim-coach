@@ -191,3 +191,11 @@ test('players.setCheckout keeps the skill-aware switch and a σ set by hand', as
   assert.deepEqual((await Store.players.list())[0].checkout, { on: false, sigma: null });
   await assert.rejects(Store.players.setCheckout('nobody', { on: true }), /No such player/);
 });
+
+test('players.saveBot saves a Dartbot and updates it when saved again', async () => {
+  const b = await Store.players.saveBot({ name: 'Dartbot 60', botLevel: 60, botShape: 'oval' });
+  assert.equal(b.isBot, true); assert.equal(b.botLevel, 60);
+  await Store.players.saveBot(Object.assign({}, b, { name: 'Dartbot 65', botLevel: 65 }));
+  const bots = (await Store.players.list()).filter(p => p.isBot && p.id === b.id);
+  assert.equal(bots.length, 1); assert.equal(bots[0].botLevel, 65); assert.equal(bots[0].name, 'Dartbot 65');
+});

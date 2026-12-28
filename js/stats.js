@@ -10,7 +10,8 @@ var Stats = (function () {
   function bandOf(total) {
     return total === 180 ? '180' : total >= 140 ? '140+' : total >= 100 ? '100+' : total >= 60 ? '60+' : null;
   }
-  function eachVisit(st, fn) { st.legs.forEach(function (leg) { leg.visits.forEach(function (v) { fn(v, leg); }); }); }
+  // Abandoned legs (006 FR-009) are left out of stats
+  function eachVisit(st, fn) { st.legs.forEach(function (leg) { if (!leg.abandoned) leg.visits.forEach(function (v) { fn(v, leg); }); }); }
   function lastTs(match) { var e = match.events[match.events.length - 1]; return e && e.ts || match.createdAt; }
 
   // ---------- Per-match summary (FR-001) ----------

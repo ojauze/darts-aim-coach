@@ -191,7 +191,7 @@ $('tMode').onclick = e => {
   const b = e.target.closest('[data-mode]'); if (!b) return;
   T.mode = b.dataset.mode;
   if (Store.mode) Store.meta.set('drillEntry', T.mode).catch(() => {});
-  renderDrill();
+  if (T.attempt) renderDrill();
 };
 
 // ---------- Saving (T007) ----------

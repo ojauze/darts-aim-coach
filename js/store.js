@@ -126,6 +126,12 @@ var Store = (function () {
   };
 
   // Per-player checkout advice settings (spec 003, FR-010): { on, sigma } where sigma is a σ set by hand (mm) or null.
+  // Spec 006: a Dartbot is a player with isBot and either a level and shape, or a spread copied from a
+  // player ("match my level", botFor). Saving one with an id updates it.
+  api.players.saveBot = function (spec) {
+    var p = Object.assign(spec.id ? {} : newPlayer(spec.name), spec, { isBot: true });
+    return need().write([{ store: 'players', put: p }]).then(function () { return p; });
+  };
   api.players.setCheckout = function (id, cfg) {
     return need().get('players', id).then(function (p) {
       if (!p) throw new Error('No such player');

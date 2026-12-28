@@ -321,3 +321,27 @@ test('replaying 4 players x 40 visits takes under 5 ms', () => {
   runs.sort((a, b) => a - b);
   assert.ok(runs[25] < 5, `median ${runs[25].toFixed(2)} ms`);
 });
+
+// Spec 006 FR-009 (T004, T006)
+test('a leg that reaches 60 visits is abandoned: no winner, the starter rotates, left out of averages', () => {
+  const m = X01.newMatch({ playerIds: ['a', 'b'], settings: { format: { type: 'legs', legs: 2 } } });
+  // a scores 60 then misses; b misses every visit
+  assert.ok(!X01.add(m, X01.visitEvent(60)).error);
+  for (let i = 1; i < 60; i++) {
+    const r = X01.add(m, X01.visitEvent(0, { dartsAtDouble: 0 }));
+    assert.ok(!r.error, r.error && r.error.message);
+    if (i < 59) assert.ok(!r.state.last || !r.state.last.abandoned, 'not before the 60th visit');
+    else {
+      const st = r.state;
+      assert.deepEqual(st.last, { leg: 0, abandoned: true });
+      assert.equal(st.legs[0].abandoned, true); assert.equal(st.legs[0].winner, null);
+      assert.equal(st.legs.length, 2); assert.equal(X01.current(st).starter, 1, 'b starts the next leg');
+      assert.equal(st.players[0].darts, 0); assert.equal(st.players[0].avg, 0);
+      assert.deepEqual(st.legsWon, [0, 0]);
+      assert.equal(m.status, 'in-progress');
+    }
+  }
+  const Stats = require('../js/stats.js');
+  const sum = Stats.summarize(m);
+  assert.equal(sum.players[0].darts, 0, 'stats skip the abandoned leg');
+});

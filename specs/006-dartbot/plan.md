@@ -1,7 +1,7 @@
 # 006: Dartbot, plan
 
 **Spec:** [spec.md](spec.md), Accepted 2026-12-27
-**Status:** Planned
+**Status:** Implemented 2026-12-28 (iPhone check pending)
 **Shipping order:** 5 of 7, after 004
 **Builds on:**
 - `engine.js` (`region`, `rng`, `heat`, `lookup`), `x01.js` (match events, the `abandon-leg` event);
@@ -111,3 +111,14 @@ The cap applies to every leg, not only bot legs, which keeps the rule simple. At
 | Calibration drifts when the engine or routes change | `bot-levels.js` records the engine version; the slow test catches drift; rerun the script |
 | Undo during an animated bot visit leaves odd state | The animation is view-only; state changes only on commit |
 | "Smart bot" is too strong for its label | Smart bots are calibrated with the smart policy, in a separate table column |
+
+## Deviations (2026-12-28)
+
+- **Smart bot left out.** FR-003's "smart bot" option (best spot from the heatmap, skill-aware routes, its own calibration columns) is not built: every bot uses the standard policy. Calibrating smart bots needs a skill-aware model for each trial spread (0.3–1.4 s each, hundreds of them), and no user story asks for it. It can come back as its own small spec.
+- **Seeding per dart.** Instead of one generator per bot advanced through the match, each dart has its own generator from (match seed, seat, dart number), where the dart number is the match's event count. A visit thrown again after Undo lands the same darts with no rng state to rewind (T011). Old matches without a seed use a hash of the match id.
+- **Undo.** Undo takes back the player's last entry and every bot dart after it. Popping only the bot's darts would be useless: the bot would throw the same darts again at once.
+- **Calibration averages leave out abandoned legs,** as the app's stats do (FR-009). At level 20 a fifth of legs reach 60 visits (round 21.6%, oval 16.4%); from level 30 it is under 0.5%. The solver uses Illinois false-position steps in a bracket, up to 30 steps: the plain secant method stalled at low levels, where the average flattens out.
+- **No separate slow test file.** AS-1 for all 38 level-and-shape pairs (1,000 legs each, on seeds the calibration never used) runs in `tests/bot.test.js` with the other tests, in a few seconds.
+- **Abandoned legs** take their visits back out of the players' running totals in `x01.js`, and `Stats.eachVisit` skips them, so match averages and summaries leave them out. The cap counts every leg, bots or not.
+- **"Match my level"** uses the latest aim-coach session with 10+ darts: its general fit if the aim coach has worked one out, else its simple fit (a round spread). Without a session, it uses the average of the last 10 finished X01 matches through the oval table. The bot is saved as "Dartbot · <name>" and updated each time it is matched again.
+- **Pace.** The first dart shows 0.8 s after the turn starts, then one every 0.8 s, and the visit is committed 1.3 s after the last, so it can be read. Fast (Match menu, remembered) and reduced motion show the whole visit at once, with the same 1.3 s hold.

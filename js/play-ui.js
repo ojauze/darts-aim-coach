@@ -17,6 +17,9 @@ const avg = (pts, darts) => darts ? (3 * pts / darts).toFixed(1) : '–';
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const onPlay = () => Router.current() === 'play';
 function live(text) { const el = $('gLive'); el.textContent = ''; requestAnimationFrame(() => { el.textContent = text; }); }
+const isBot = id => { const p = P.players.find(x => x.id === id); return !!(p && p.isBot); };
+let botRun = null; // spec 006: the bot visit on screen: { p, darts, shown, timer }
+const botTurn = () => !!(P.match && P.st && !P.st.finished && P.match.status === 'in-progress' && isBot(P.match.playerIds[leg().turn]));
 
 let saving = Promise.resolve();
 function saveMatch() {
@@ -57,13 +60,16 @@ function renderSetup() {
     : f.type === 'sets' ? `First to ${stepper('sets', f.sets, 1, 11, 'sets')} sets of ${stepper('legs per set', f.legs, 1, 11, 'legs')} legs` : '';
   // Seats and bench
   P.seats = P.seats.filter(id => P.players.some(p => p.id === id));
-  $('seats').innerHTML = P.seats.map((id, i) => `<li><span>${esc(nameOf(id))}</span>
+  $('seats').innerHTML = P.seats.map((id, i) => `<li><span>${esc(nameOf(id))}${isBot(id) ? '<em class="bt">computer</em>' : ''}</span>
     <button type="button" data-up="${i}" aria-label="Move ${esc(nameOf(id))} up" ${i === 0 ? 'disabled' : ''}>↑</button>
     <button type="button" data-out="${i}" aria-label="Remove ${esc(nameOf(id))}">✕</button></li>`).join('');
+  const full = P.seats.length >= MAX_SEATS ? 'disabled' : '';
   const bench = P.players.filter(p => !p.isBot && !P.seats.includes(p.id));
-  $('bench').innerHTML = bench.map(p => `<button type="button" class="chip add" data-in="${p.id}" ${P.seats.length >= MAX_SEATS ? 'disabled' : ''}>${esc(p.name)}</button>`).join('') +
+  const bots = P.players.filter(p => p.isBot && !P.seats.includes(p.id));
+  $('bench').innerHTML = bench.map(p => `<button type="button" class="chip add" data-in="${p.id}" ${full}>${esc(p.name)}</button>`).join('') +
+    bots.map(p => `<button type="button" class="chip add bot" data-in="${p.id}" ${full}>${esc(p.name)}</button>`).join('') +
+    `<button type="button" class="chip addbot" id="addBot" ${full}>Add Dartbot…</button>` +
     (P.seats.length > 1 ? '<button type="button" class="chip" id="shuffle">Random order</button>' : '');
-  $('bench').hidden = !$('bench').innerHTML;
   $('pAdd').hidden = P.seats.length >= MAX_SEATS;
   $('startMatch').disabled = !P.ready || !P.seats.length;
   $('startMatch').textContent = P.seats.length ? `Start ${s.startScore}` : 'Pick at least one player';
@@ -82,6 +88,7 @@ $('seats').addEventListener('click', e => {
 });
 $('bench').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.id === 'addBot') { openBot(); return; }
   if (b.id === 'shuffle') {
     for (let i = P.seats.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [P.seats[i], P.seats[j]] = [P.seats[j], P.seats[i]]; }
     $('pMsg').textContent = `${nameOf(P.seats[0])} throws first.`;
@@ -108,7 +115,9 @@ $('startMatch').onclick = () => {
   startMatch(P.seats.slice());
 };
 function startMatch(seats) {
+  stopBot();
   P.match = X01.newMatch({ playerIds: seats, settings: P.settings });
+  P.match.seed = Math.floor(Math.random() * 4294967296); // 006 FR-006: each match has its own seed for the bots
   P.settings = JSON.parse(JSON.stringify(P.match.settings));
   P.st = X01.replay(P.match);
   if (Store.mode) Store.meta.set('x01Setup', { settings: P.settings, seats: P.seats }).catch(() => {});
@@ -121,7 +130,7 @@ const vpad = Entry.visitPad($('vpad'), { onEnter: onTotal, onUndo: undo });
 const keypad = Entry.keypad($('dpad'), { onDart: d => commit(X01.dartEvent(d)), onUndo: undo });
 let tapPt = null;
 Entry.tap($('gboard'), {
-  enabled: () => P.mode === 'board' && P.st && !P.st.finished,
+  enabled: () => P.mode === 'board' && P.st && !P.st.finished && !botTurn(),
   onMove: p => { tapPt = p; $('gread').textContent = p ? Board.place(p.x, p.y).name : ''; drawBoard(); },
   onDart: p => { const g = window.Darts.region(p.x, p.y); commit(X01.dartEvent({ ring: g.ring, n: g.n, x: p.x, y: p.y })); },
 });
@@ -166,7 +175,9 @@ function renderGame() {
     const last = l.visits.slice().reverse().find(x => x.playerIdx === i);
     const won = s.format.type === 'leg' ? '' : `<span>Legs <b>${st.legsWon[i]}</b></span>` + (sets ? `<span>Sets <b>${st.setsWon[i]}</b></span>` : '');
     const notIn = s.checkIn === 'double' && !l.checkedIn[i] ? '<span>Needs a double to start</span>' : '';
-    const darts = on && P.mode !== 'total' ? `<div class="vd" aria-label="This visit">${[0, 1, 2].map(k => v && v.darts[k] ? `<i>${Board.short(v.darts[k])}</i>` : '<i class="e">–</i>').join('')}</div>` : '';
+    const bd = botRun && botRun.p === i ? botRun.darts.slice(0, botRun.shown) : null;
+    const darts = bd ? `<div class="vd" aria-label="This visit">${[0, 1, 2].map(k => bd[k] ? `<i>${Board.short(bd[k])}</i>` : '<i class="e">–</i>').join('')}</div>`
+      : on && P.mode !== 'total' && !isBot(id) ? `<div class="vd" aria-label="This visit">${[0, 1, 2].map(k => v && v.darts[k] ? `<i>${Board.short(v.darts[k])}</i>` : '<i class="e">–</i>').join('')}</div>` : '';
     return `<div class="pcard${on ? ' on' : ''}" aria-current="${on ? 'true' : 'false'}">
       <div class="nm"><span>${esc(nameOf(id))}</span>${on ? '<em class="tt">to throw</em>' : ''}</div>
       <div class="rem" aria-label="${rem} left">${rem}</div>
@@ -175,8 +186,13 @@ function renderGame() {
   }).join('');
   renderCheckout(st, l, s);
   document.querySelectorAll('#gMode [data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === P.mode)));
-  $('vpad').hidden = P.mode !== 'total'; $('dpad').hidden = P.mode !== 'darts'; $('bpad').hidden = P.mode !== 'board';
-  if (P.mode === 'board') drawBoard();
+  const bt = botTurn();
+  $('vpad').hidden = bt || P.mode !== 'total'; $('dpad').hidden = bt || P.mode !== 'darts'; $('bpad').hidden = !bt && P.mode !== 'board';
+  $('bpad').classList.toggle('botturn', bt); $('gMode').hidden = bt;
+  if (bt) $('gread').textContent = botRun && botRun.shown ? botRun.darts.slice(0, botRun.shown).map(d => Board.short(d)).join(' · ') : `${pname(leg().turn)} is throwing…`;
+  else if (P.mode === 'board' && !tapPt) $('gread').textContent = '';
+  if (bt || P.mode === 'board') drawBoard();
+  setTimeout(maybeBot, 0);
 }
 // Spec 003: the checkout line for the player to throw, updated after every dart.
 // Standard mode (T005): the standard route. Skill-aware mode (T016, T018): the first aim for this player's
@@ -254,6 +270,12 @@ if (window.Advice) {
 function drawBoard() {
   const cv = $('gboard'); if (!cv.offsetParent || !P.st) return;
   const { ctx, s } = Board.setup(cv); Board.drawPhysical(ctx);
+  if (botTurn()) {
+    const r = botRun, shown = r ? r.darts.slice(0, r.shown) : [], next = r && r.darts[r.shown];
+    if (next) { const a = Bot.centre(next.aim); Board.crosshair(ctx, a.x, a.y); }
+    shown.forEach(d => Board.marker(ctx, d.x, d.y, s));
+    return;
+  }
   const v = leg().visit;
   (v ? v.darts : []).forEach(d => { if (d.x !== undefined) Board.marker(ctx, d.x, d.y, s); });
   if (tapPt) {
@@ -322,9 +344,14 @@ async function onTotal(total) {
   }
   commit(X01.visitEvent(total, answers));
 }
+// 006 T011: Undo takes back the player's last entry. Bot darts after it go too, and a bot visit on screen
+// stops; the bot then throws again from the same seed and dart number, so it lands the same darts.
 function undo() {
   if (!P.match) return;
-  if (!P.match.events.length) { live('Nothing to undo.'); if (P.mode === 'total') vpad.message('Nothing to undo yet.'); return; }
+  stopBot();
+  const ev = P.match.events;
+  if (!ev.some(e => !e.bot)) { live('Nothing to undo.'); if (P.mode === 'total') vpad.message('Nothing to undo yet.'); renderGame(); return; }
+  while (ev[ev.length - 1].bot) X01.undo(P.match);
   P.st = X01.undo(P.match); vpad.clear(); keypad.reset();
   saveMatch(); render(); live('Undone.');
 }
@@ -340,7 +367,13 @@ function showEnd() {
   const st = P.st, L = st.last, l = st.legs[L.leg], n = P.match.playerIds.length, w = L.legWinner, f = P.match.settings.format;
   const score = arr => arr.join('–');
   let title, sub, rows, head, buttons;
-  if (L.matchWinner !== undefined) {
+  if (L.abandoned) { // 006 FR-009
+    title = `Leg abandoned after ${X01.VISIT_CAP} visits`;
+    sub = `No one wins it, and it is left out of stats.${n > 1 ? ` ${pname(leg().starter)} throws first next.` : ''}`;
+    head = '<tr><th>Player</th><th>Darts</th><th>Left</th></tr>';
+    rows = P.match.playerIds.map((id, i) => `<tr><td>${esc(pname(i))}</td><td>${l.dartsBy[i]}</td><td>${l.remaining[i]}</td></tr>`).join('');
+    buttons = '<button class="ghost" data-end="undo">Undo</button><button class="primary" data-end="next">Next leg</button>';
+  } else if (L.matchWinner !== undefined) {
     title = n === 1 ? `Checked out in ${l.dartsBy[w]} darts` : `${pname(w)} wins${f.type === 'leg' ? '' : ' the match'}`;
     sub = n === 1 ? `Finished on ${l.visits[l.visits.length - 1].startScore}.`
       : f.type === 'leg' ? `Won the leg in ${l.dartsBy[w]} darts.` : f.type === 'sets' ? `Sets ${score(st.setsWon)}.` : `Legs ${score(st.legsWonTotal)}.`;
@@ -398,8 +431,12 @@ $('endBtns').addEventListener('click', e => {
   else if (k === 'rematch') startMatch(seats.slice(1).concat(seats[0])); // the next player throws first
   else render();
 });
-endDlg.addEventListener('close', () => { if (P.st && P.st.finished && P.match.status === 'finished' && !$('pGame').hidden) render(); });
+endDlg.addEventListener('close', () => {
+  if (P.st && P.st.finished && P.match.status === 'finished' && !$('pGame').hidden) render();
+  setTimeout(maybeBot, 0);
+});
 async function leaveMatch() {
+  stopBot();
   P.match = null; P.st = null;
   if (Store.mode) await Store.meta.set('currentMatchId', null).catch(() => {});
   render();
@@ -411,6 +448,7 @@ function renderMenu(confirming) {
   $('menuTitle').textContent = confirming ? 'Abandon this match?' : 'Match';
   $('menuSub').textContent = confirming ? 'The match ends here and is kept as abandoned, so it does not count in stats. Undo cannot bring it back.' : formatInfo(P.st);
   renderAdviceSettings(confirming);
+  renderBotSettings(confirming);
   $('menuBtns').innerHTML = confirming
     ? '<button class="ghost" data-menu="back">Keep playing</button><button class="ghost danger" data-menu="abandon" style="margin-left:auto">Abandon match</button>'
     : '<button class="ghost" data-menu="ask">Abandon match…</button><button class="primary" data-menu="close" style="margin-left:auto">Keep playing</button>';
@@ -465,11 +503,129 @@ $('menuBtns').addEventListener('click', async e => {
   if (k === 'ask') { renderMenu(true); menuDlg.querySelector('[data-menu=back]').focus(); }
   else if (k === 'back') renderMenu(false);
   else if (k === 'abandon') {
-    P.match.status = 'abandoned'; P.match.abandonedAt = Date.now();
+    stopBot(); P.match.status = 'abandoned'; P.match.abandonedAt = Date.now();
     await saveMatch(); menuDlg.close(); P.match = null; P.st = null; render();
     $('pMsg').textContent = 'Match abandoned.';
   } else menuDlg.close();
 });
+
+// ---------- Dartbot (spec 006) ----------
+// On a bot's turn its visit is worked out at once (Bot.dartsFor, seeded by the match and the dart number),
+// then shown one dart at a time on the board, and committed as ordinary dart events tagged bot when the
+// last dart has been seen (T010). The animation is view-only: nothing is saved until the commit.
+const PACE = 800, HOLD = 1300;
+const botSkill = p => p.botSkill || Bot.skill(p.botShape || 'oval', Bot.sigmaForLevel(p.botShape || 'oval', p.botLevel || 50));
+const reducedMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function matchSeed(m) {
+  if (m.seed != null) return m.seed;
+  let h = 2166136261; for (const c of m.id) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return h >>> 0;
+}
+function stopBot() { if (botRun) { clearTimeout(botRun.timer); botRun = null; } }
+function maybeBot() {
+  if (botRun || !botTurn() || !onPlay() || $('pGame').hidden || endDlg.open || askDlg.open) return;
+  const p = leg().turn, bot = P.players.find(x => x.id === P.match.playerIds[p]);
+  const darts = Bot.dartsFor(P.st, p, botSkill(bot), matchSeed(P.match), P.match.events.length);
+  const fast = P.botFast || reducedMotion();
+  const run = botRun = { p, darts, shown: fast ? darts.length : 0, timer: 0 };
+  const next = () => {
+    if (botRun !== run) return;
+    if (run.shown < run.darts.length) {
+      run.shown++; renderGame();
+      const d = run.darts[run.shown - 1];
+      live(`${pname(p)}: ${Board.short(d)}${d.aim && Board.short(d.aim) !== Board.short(d) ? `, aiming ${Board.short(d.aim)}` : ''}.`);
+      run.timer = setTimeout(next, run.shown < run.darts.length ? PACE : HOLD);
+    } else finishBot(run);
+  };
+  renderGame();
+  if (fast) { live(`${pname(p)}: ${darts.map(d => Board.short(d)).join(', ')}.`); run.timer = setTimeout(() => finishBot(run), HOLD); }
+  else run.timer = setTimeout(next, PACE);
+}
+function finishBot(run) {
+  if (botRun !== run) return;
+  botRun = null;
+  let st = null;
+  for (const d of run.darts) {
+    const e = X01.dartEvent(d); e.bot = 1;
+    const r = X01.add(P.match, e);
+    if (r.error) { console.error('Bot dart refused', r.error); break; }
+    st = r.state;
+  }
+  if (!st) return;
+  P.st = st; P.showStd = false;
+  saveMatch(); renderGame(); announce();
+  if (P.st.last) showEnd();
+}
+// Match menu: the bot's pace (FR-005)
+function renderBotSettings(hide) {
+  const box = $('menuBot');
+  box.hidden = hide || !P.match.playerIds.some(isBot);
+  if (box.hidden) return;
+  box.innerHTML = `<h3>Dartbot</h3><label class="tog"><input type="checkbox" id="botFast"${P.botFast ? ' checked' : ''}> Fast: show the whole visit at once</label>` +
+    (reducedMotion() ? '<p class="sub">Your device asks for reduced motion, so bot visits always show at once.</p>' : '');
+}
+$('menuBot').addEventListener('change', e => {
+  if (e.target.id !== 'botFast') return;
+  P.botFast = e.target.checked;
+  if (Store.mode) Store.meta.set('botFast', P.botFast).catch(() => {});
+});
+
+// "Add Dartbot" (T012): a level from 20 to 110 and a spread shape, or a player's own level (FR-007)
+const botDlg = $('botDlg');
+const BD = { level: 50, shape: 'oval', mine: null, people: [] };
+async function mineOf(p, sessions, matches) {
+  const s = sessions.filter(x => x.playerId === p.id && !x.sample && x.throws && x.throws.length >= 10).sort((a, b) => b.created - a.created)[0];
+  const o = {};
+  if (s) { o.gfit = s.gfit; o.fit = s.fit || Darts.fitSimple(s.throws); }
+  else if (window.Stats) {
+    const es = Stats.entriesFor(matches, p.id).slice(-10), d = es.reduce((a, e) => a + e.s.darts, 0);
+    if (d) o.recentAvg = 3 * es.reduce((a, e) => a + e.s.points, 0) / d;
+    o.matches = es.length;
+  }
+  const k = Bot.skillForPlayer(o);
+  if (!k) return null;
+  const sx = Math.sqrt(k.S[0]), sy = Math.sqrt(k.S[2]);
+  k.text = k.source === 'general fit' ? `${esc(p.name)}'s spread from the aim coach: ${Math.round(sx)} mm across, ${Math.round(sy)} mm up and down.`
+    : k.source === 'simple fit' ? `${esc(p.name)}'s spread from the aim coach: ${Math.round(sx)} mm, the same in every direction.`
+    : `${esc(p.name)}'s average over the last ${plural(o.matches, 'match')} is ${o.recentAvg.toFixed(1)}, so the bot plays at level ${k.level}.`;
+  return k;
+}
+async function openBot() {
+  BD.mine = null; BD.people = [];
+  try {
+    const [sessions, matches] = await Promise.all([Store.all('sessions'), Store.all('matches')]);
+    for (const p of P.players.filter(x => !x.isBot)) { const k = await mineOf(p, sessions, matches); if (k) BD.people.push({ p, k }); }
+  } catch (e) { console.warn(e); }
+  renderBot(); botDlg.showModal();
+}
+function renderBot() {
+  const mine = BD.mine && BD.people.find(x => x.p.id === BD.mine);
+  $('botLevel').value = BD.level; $('botLvOut').textContent = mine ? '–' : BD.level;
+  seg($('botShape'), [['oval', 'Oval'], ['round', 'Round']], mine ? '' : BD.shape, v => { BD.shape = v; BD.mine = null; renderBot(); });
+  $('botMine').innerHTML = BD.people.map(x => `<button type="button" class="chip mine" data-mine="${x.p.id}" aria-pressed="${x.p.id === BD.mine}">${esc(x.p.name)}</button>`).join('');
+  $('botMineBox').hidden = !BD.people.length;
+  $('botNote').innerHTML = mine ? mine.k.text
+    : (BD.shape === 'oval' ? 'Oval: darts scatter one and a half times more up and down than sideways, like most players. '
+      : 'Round: darts scatter the same in every direction. ') + (BD.people.length ? '' : 'To play your own level, throw 10 darts in the aim coach or finish an X01 match.');
+}
+$('botLevel').addEventListener('input', e => { BD.level = +e.target.value; BD.mine = null; renderBot(); });
+$('botMine').addEventListener('click', e => { const b = e.target.closest('[data-mine]'); if (!b) return; BD.mine = BD.mine === b.dataset.mine ? null : b.dataset.mine; renderBot(); });
+$('botCancel').onclick = () => botDlg.close();
+$('botAdd').onclick = async () => {
+  const mine = BD.mine && BD.people.find(x => x.p.id === BD.mine);
+  let spec, old;
+  if (mine) {
+    old = P.players.find(x => x.isBot && x.botFor === mine.p.id);
+    spec = { name: `Dartbot · ${mine.p.name}`, botFor: mine.p.id, botSkill: mine.k.S, botSource: mine.k.source, botLevel: mine.k.level || null, botShape: null };
+  } else {
+    old = P.players.find(x => x.isBot && !x.botFor && x.botLevel === BD.level && (x.botShape || 'oval') === BD.shape);
+    spec = { name: `Dartbot ${BD.level}${BD.shape === 'round' ? ' round' : ''}`, botLevel: BD.level, botShape: BD.shape, botSkill: null };
+  }
+  const p = await Store.players.saveBot(Object.assign({}, old, spec));
+  P.players = P.players.filter(x => x.id !== p.id).concat(p);
+  if (!P.seats.includes(p.id) && P.seats.length < MAX_SEATS) P.seats.push(p.id);
+  botDlg.close(); $('pMsg').textContent = ''; renderSetup(); bus.emit('players');
+};
 
 // ---------- Loading and resume (T023, AS-10) ----------
 async function loadPlayers() { P.players = await Store.players.list(); }
@@ -480,6 +636,7 @@ async function init() {
     const setup = await Store.meta.get('x01Setup');
     if (setup) { P.settings = X01.normalizeSettings(setup.settings); P.seats = (setup.seats || []).slice(0, MAX_SEATS); }
     if (!P.seats.length) { const me = await Store.currentPlayer(); if (me) P.seats = [me]; }
+    P.botFast = !!(await Store.meta.get('botFast'));
     const mode = await Store.meta.get('x01Entry');
     P.mode = ['total', 'darts', 'board'].includes(mode) ? mode : 'total';
     const id = await Store.meta.get('currentMatchId');
