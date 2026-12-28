@@ -1,6 +1,6 @@
 # 004: Training drills
 
-**Status:** Planned, 2026-12-27: [plan](plan.md), [tasks](tasks.md)
+**Status:** Built 2026-12-28 (rules, storage, screens); iPhone check to do. [Plan](plan.md), [tasks](tasks.md)
 **Feature set:** Play & Train
 **Priority:** P2
 **Depends on:** per-dart entry (000/001), stats (005)

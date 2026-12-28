@@ -113,5 +113,28 @@ function crosshair(ctx, x, y) {
   ctx.moveTo(x, y - 10); ctx.lineTo(x, y - 3); ctx.moveTo(x, y + 3); ctx.lineTo(x, y + 10); ctx.stroke();
 }
 
-return { short, place, LUT, setup, toMM, wedge, numbers, boardFrame, drawPhysical, wire, drawHeat, marker, ellipse, crosshair };
+// Training drills (spec 004, FR-002): dim the board, then fill and outline the target regions, so the
+// target shows by contrast and shape, not by colour alone. scale: px per mm, from setup().
+function highlight(ctx, regions, scale) {
+  if (!regions || !regions.length) return;
+  const SEC = Math.PI / 10, shapes = [];
+  regions.forEach(r => {
+    if (r.ring === 'DB') shapes.push([0, D.R1, 0, 2 * Math.PI]);
+    else if (r.ring === 'SB') shapes.push([D.R1, D.R2, 0, 2 * Math.PI]);
+    else {
+      const a = D.sectorAngle(r.n), a0 = a - SEC / 2, a1 = a + SEC / 2;
+      if (r.ring === 'S') shapes.push([D.R2, D.R3, a0, a1], [D.R4, D.R5, a0, a1]);
+      if (r.ring === 'D') shapes.push([D.R5, D.R, a0, a1]);
+      if (r.ring === 'T') shapes.push([D.R3, D.R4, a0, a1]);
+    }
+  });
+  ctx.save();
+  ctx.beginPath(); ctx.arc(0, 0, D.R, 0, 2 * Math.PI); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fill();
+  const path = ([r0, r1, a0, a1]) => { ctx.beginPath(); if (r0 === 0) { ctx.arc(0, 0, r1, 0, 2 * Math.PI); } else { ctx.arc(0, 0, r1, a0, a1); ctx.arc(0, 0, r0, a1, a0, true); ctx.closePath(); } };
+  shapes.forEach(sh => { path(sh); ctx.fillStyle = 'rgba(255,214,10,.78)'; ctx.fill(); });
+  shapes.forEach(sh => { path(sh); ctx.lineJoin = 'round'; ctx.strokeStyle = '#0d1411'; ctx.lineWidth = 5 / scale; ctx.stroke(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4 / scale; ctx.stroke(); });
+  ctx.restore();
+}
+
+return { short, place, LUT, setup, toMM, wedge, numbers, boardFrame, drawPhysical, wire, drawHeat, marker, ellipse, crosshair, highlight };
 })();

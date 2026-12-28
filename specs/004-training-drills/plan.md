@@ -1,7 +1,7 @@
 # 004: Training drills, plan
 
 **Spec:** [spec.md](spec.md), Accepted 2026-12-27
-**Status:** Planned
+**Status:** Phases 1–3 built 2026-12-28; iPhone check (T016) to do
 **Shipping order:** 4 of 7, after 003
 **Builds on:**
 - `entry.js` (per-dart and tap entry), `board.js` (target highlight), `x01.js` (121 checkout);
@@ -79,3 +79,14 @@ Finished attempts go in the existing `matches` store with `game: 'drill'`, `dril
 |---|---|
 | The drill screen is crowded on small phones | Same 375 × 667 check as 001; the board shrinks before the keypad does |
 | History mixes drills and matches confusingly | 005 filters by game type; drill rows show the drill name and score, never an "average" |
+
+## Deviations (2026-12-28)
+
+- **No shared replay helper (T001).** `x01.js` keeps its own replay, add and undo. `js/drills.js` has the same three functions over its own state. Sharing them would save a few lines and change tested 001 code for no gain.
+- **Drill shape.** Each drill's `step(state, dart, opts)` changes the state in place during a replay, as X01's does, instead of returning a new state. `progress()` gives the line under the target.
+- **121 session by attempts only.** The session is 5, 10 or 20 attempts. The timed session is left out. The score is the highest target played; a success on the last attempt does not count the next, unplayed target.
+- **Around the clock options.** Skip-ahead is offered with "any segment" only; with doubles or trebles only, every hit would jump the same way. In trebles only, either bull counts (there is no treble bull); in doubles only, the bull itself.
+- **Doubles practice** draws random doubles from D1–D20 and the bull, never the same one twice in a row.
+- **Drill trends (005 FR-021)** are shown on the finish screen (last 20 attempts of the same drill and options), and bests in the drill list, not as a new Stats screen. The Stats history lists drills with their own score.
+- **Entry.** Per dart or Board, as in 001, remembered between drills. Visit totals are not offered: drills need each dart.
+- **Abandoned attempts** are never written to the matches store; Stop clears `meta.currentDrill` after confirmation.

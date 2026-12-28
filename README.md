@@ -16,7 +16,9 @@ The **Play** tab scores X01 matches (101 to 1001) for one to four players on one
 
 The **Stats** tab shows each player's averages, first 9, checkout percentage and big visits, a trend chart of the 3-dart average with a rolling 5, 10 or 20-match line, the aim-coach spread σ on the same time axis, personal records, a match history with each leg's visits, and a hit rate for every double (from darts entered one by one). History exports as CSV or a full JSON backup, and can be imported or deleted.
 
-During a match, a line above the keypad shows the standard checkout route for the player throwing (`Out T20 · T19 · D12`), updated after every dart, or what to aim at when the darts left can't finish. Once a player has a spread (10 darts in the aim coach, or set by hand in the Match menu), they can switch on skill-aware checkouts: the line then shows the aim that gives the best chance of finishing this visit for their accuracy, with that chance (`Aim T19 · 14% this visit · then D12`), and above 170 the set-up aim that leaves them fewest visits to finish. A "Standard" button shows the usual route beside it. The **Train** tab lists the route for every score from 170 down, under double-, master- or straight-out. Routes are generated from ranking rules (fewest darts, no bull unless it saves a dart, singles before trebles to set up, preferred doubles D20, D16, D12, D8, D18, D10), and a test compares them with a published chart.
+The **Train** tab has six solo drills, each with one score to beat: Around the clock (any segment, doubles or trebles, optional skip-ahead), Bob's 27, 121 checkout, doubles practice (one double or random), target practice (tap where darts land to see which way you miss) and Scoring 99. The target is named in large type and lit up on the board, Undo works, a drill in progress survives closing the app, and the finish screen shows your best and a chart of your last 20 attempts. Finished drills appear in the Stats history.
+
+During a match, a line above the keypad shows the standard checkout route for the player throwing (`Out T20 · T19 · D12`), updated after every dart, or what to aim at when the darts left can't finish. Once a player has a spread (10 darts in the aim coach, or set by hand in the Match menu), they can switch on skill-aware checkouts: the line then shows the aim that gives the best chance of finishing this visit for their accuracy, with that chance (`Aim T19 · 14% this visit · then D12`), and above 170 the set-up aim that leaves them fewest visits to finish. A "Standard" button shows the usual route beside it. The **Train** tab also lists the route for every score from 170 down, under double-, master- or straight-out. Routes are generated from ranking rules (fewest darts, no bull unless it saves a dart, singles before trebles to set up, preferred doubles D20, D16, D12, D8, D18, D10), and a test compares them with a published chart.
 
 ## Install on iPhone
 
@@ -46,7 +48,8 @@ On Android, Chrome offers **Install app** from its menu.
 | `js/skill-checkout.js` | Checkout advice for the player's spread: chance of finishing this visit, expected visits, best aims (no screen code; runs in the worker) |
 | `js/advice.js` | Builds, caches and hands out the skill-aware checkout models for the game screen |
 | `bench.html` | Timing page for the skill-aware advice, to run on a phone |
-| `js/train-ui.js` | Train tab: the checkout reference table |
+| `js/drills.js` | Training drill rules: Around the clock, Bob's 27, 121 checkout, doubles, target practice, Scoring 99 (no screen code) |
+| `js/train-ui.js` | Train tab: drill picker, setup, drill screen, finish screen, and the checkout reference table |
 | `tests/` | Node tests for the aim engine, the X01 rules, checkout routes, the stats maths and storage; `tests/fixtures/` holds the published checkout chart the routes are compared with |
 | `specs/` | Specs, plans and tasks (spec-driven development) |
 | `sw.js` | Offline cache (service worker) |
@@ -58,7 +61,7 @@ Saved data lives on the device in IndexedDB (database `aim-coach`). Data saved b
 
 ## Updating
 
-Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js` (currently `aim-coach-v8`) to a new name.
+Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js` (currently `aim-coach-v9`) to a new name.
 
 ## Checks
 

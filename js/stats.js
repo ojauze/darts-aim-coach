@@ -44,7 +44,9 @@ var Stats = (function () {
     if (match.summary && match.summary.v === VERSION) return match.summary;
     try { return summarize(match); } catch (e) { return null; }
   }
-  function isStale(match) { return match.status === 'finished' && !(match.summary && match.summary.v === VERSION); }
+  // Only X01 matches have X01 summaries; drill attempts (spec 004) share the store but keep their own
+  var isX01 = function (m) { return (m.game || 'x01') === 'x01'; };
+  function isStale(match) { return isX01(match) && match.status === 'finished' && !(match.summary && match.summary.v === VERSION); }
   // One player's finished X01 matches as record entries, oldest first
   function entriesFor(matches, playerId) {
     var out = [];
@@ -122,7 +124,7 @@ var Stats = (function () {
     TARGETS.forEach(function (t) { tally[t] = { target: t, attempts: 0, hits: 0, pct: null }; });
     matches.forEach(function (m) {
       var i = m.playerIds.indexOf(playerId);
-      if (i < 0 || m.settings.checkOut === 'straight') return;
+      if (i < 0 || !isX01(m) || m.settings.checkOut === 'straight') return;
       var st; try { st = X.replay(m); } catch (e) { return; }
       eachVisit(st, function (v) {
         if (v.playerIdx !== i || !v.darts) return;
@@ -151,6 +153,7 @@ var Stats = (function () {
   function toCSV(matches, names) {
     var rows = [CSV_HEAD];
     matches.forEach(function (m) {
+      if (!isX01(m)) return;
       var st; try { st = X.replay(m); } catch (e) { return; }
       var date = new Date(m.createdAt).toISOString();
       st.legs.forEach(function (leg) {

@@ -177,12 +177,23 @@ function opponents(m, pid) {
   const o = m.playerIds.filter(id => id !== pid).map(nameOf);
   return o.length ? 'vs ' + o.join(', ') : 'solo';
 }
+// Drill attempts (spec 004, T008) sit in the same list, with the drill's own score, never an average
+function drillEntries() {
+  if (!window.Drills) return [];
+  return S.matches.filter(m => m.game === 'drill' && m.status === 'finished' && m.summary && m.playerIds.includes(S.pid))
+    .map(m => ({ drill: true, matchId: m.id, date: m.finishedAt || m.createdAt, match: m }));
+}
+function drillRow(e) {
+  const m = e.match, d = Drills.get(m.drillId), v = Drills.variantLabel(m.drillId, m.summary.variant);
+  return `<li><div class="drow0"><span class="grow"><b>${esc(d ? d.name : 'Drill')}</b><small>${when(e.date, true)}${v ? ' · ' + esc(v) : ''}</small></span>
+      <span class="hv dv">${esc(m.summary.text)}</span></div></li>`;
+}
 function renderHistory(entries) {
-  const list = entries.slice().reverse(), page = list.slice(0, S.shown);
-  $('sList').innerHTML = page.length ? page.map(e => `<li><button data-m="${e.matchId}">
+  const list = entries.concat(drillEntries()).sort((a, b) => b.date - a.date), page = list.slice(0, S.shown);
+  $('sList').innerHTML = page.length ? page.map(e => e.drill ? drillRow(e) : `<li><button data-m="${e.matchId}">
       <span class="grow"><b>${e.startScore} ${esc(opponents(e.match, S.pid))}</b><small>${when(e.date, true)} · ${resultText(e.match, e.summary, S.pid)}</small></span>
       <span class="hv">${f1(e.s.avg3)}<small>avg</small></span></button></li>`).join('')
-    : `<li class="sub">No finished matches for ${esc(nameOf(S.pid))} yet.</li>`;
+    : `<li class="sub">No finished matches or drills for ${esc(nameOf(S.pid))} yet.</li>`;
   $('sMore').hidden = list.length <= S.shown;
   $('sMore').textContent = `Show more (${list.length - S.shown} older)`;
 }
@@ -288,6 +299,12 @@ $('sDoImport').onclick = async () => {
   (d.matches || []).forEach(m => {
     if (!m || typeof m.id !== 'string' || have.matches.has(m.id) || !Array.isArray(m.events) || !Array.isArray(m.playerIds)) return;
     if (m.status === 'in-progress') m.status = 'abandoned'; // never replace the match being played here
+    if (m.game === 'drill') {
+      if (!window.Drills || !Drills.get(m.drillId)) { skipped.bad++; return; }
+      try { m.summary = m.status === 'finished' ? Drills.summarize(m) : undefined; } catch (e) { skipped.bad++; return; }
+      if (m.status === 'abandoned') { skipped.bad++; return; }
+      ops.push({ store: 'matches', put: m }); n.matches++; return;
+    }
     try { X01.replay(m); } catch (e) { skipped.bad++; return; }
     delete m.summary; ops.push({ store: 'matches', put: m }); n.matches++;
   });
