@@ -1,6 +1,6 @@
 # 010: Arena style
 
-**Status:** In progress: [tasks](tasks.md)
+**Status:** Implemented 2026-12-28, checked on iPhone: [tasks](tasks.md)
 **Feature set:** whole app
 **Priority:** P3
 **Depends on:** nothing; changes how every screen looks, not what it does
