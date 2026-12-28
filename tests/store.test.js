@@ -163,3 +163,31 @@ test('setCurrentPlayer refuses an unknown player', async () => {
   await Store.open({ indexedDB: null, localStorage: fakeLocalStorage() });
   await assert.rejects(Store.setCurrentPlayer('nobody'), /No such player/);
 });
+
+// Spec 003 (T014): skill-aware checkout models
+test('advice models: stored by key, the 20 most recently used kept, never mirrored to localStorage', async () => {
+  const ls = fakeLocalStorage();
+  await Store.open({ indexedDB: null, localStorage: ls });
+  const rec = k => ({ key: k, W: new Float32Array([1, 2, 3]) });
+  for (let i = 0; i < 22; i++) await Store.advice.put(rec('double:' + i));
+  assert.equal(await Store.advice.get('double:0'), undefined, 'oldest evicted');
+  assert.equal(await Store.advice.get('double:1'), undefined);
+  const got = await Store.advice.get('double:2');
+  assert.deepEqual(Array.from(got.W), [1, 2, 3]);
+  // reading double:2 made it the most recent, so the next put evicts double:3 instead
+  await Store.advice.put(rec('double:22'));
+  assert.ok(await Store.advice.get('double:2'));
+  assert.equal(await Store.advice.get('double:3'), undefined);
+  assert.equal((await Store.meta.get('adviceIndex')).length, 20);
+  assert.ok(!('advice' in JSON.parse(ls.dump()['aim-coach-fallback-v1'])), 'not in the localStorage copy');
+});
+
+test('players.setCheckout keeps the skill-aware switch and a σ set by hand', async () => {
+  await Store.open({ indexedDB: null, localStorage: fakeLocalStorage() });
+  const [me] = await Store.players.list();
+  await Store.players.setCheckout(me.id, { on: true, sigma: '22.5' });
+  assert.deepEqual((await Store.players.list())[0].checkout, { on: true, sigma: 22.5 });
+  await Store.players.setCheckout(me.id, { on: false, sigma: null });
+  assert.deepEqual((await Store.players.list())[0].checkout, { on: false, sigma: null });
+  await assert.rejects(Store.players.setCheckout('nobody', { on: true }), /No such player/);
+});

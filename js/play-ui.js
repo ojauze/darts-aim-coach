@@ -6,6 +6,7 @@ const OUT_LABEL = { double: 'double-out', master: 'master-out', straight: 'strai
 const P = {
   ready: false, players: [], seats: [], settings: X01.normalizeSettings({}),
   match: null, st: null, mode: 'total',
+  skill: {}, showStd: false, // spec 003: each player's spread for checkout advice; standard route revealed
 };
 
 // ---------- Helpers ----------
@@ -111,7 +112,7 @@ function startMatch(seats) {
   P.settings = JSON.parse(JSON.stringify(P.match.settings));
   P.st = X01.replay(P.match);
   if (Store.mode) Store.meta.set('x01Setup', { settings: P.settings, seats: P.seats }).catch(() => {});
-  saveMatch(); render();
+  saveMatch(); render(); loadSkills();
   live(`${pname(0)} to throw first.`);
 }
 
@@ -177,26 +178,78 @@ function renderGame() {
   $('vpad').hidden = P.mode !== 'total'; $('dpad').hidden = P.mode !== 'darts'; $('bpad').hidden = P.mode !== 'board';
   if (P.mode === 'board') drawBoard();
 }
-// Spec 003 (T005): the standard route for the player to throw, updated after every dart.
-// Nothing before a double-in is hit; above 170 there is no finish to suggest.
+// Spec 003: the checkout line for the player to throw, updated after every dart.
+// Standard mode (T005): the standard route. Skill-aware mode (T016, T018): the first aim for this player's
+// spread, the chance of finishing this visit and the follow-up; set-up advice above 170 and on bogeys.
+// Nothing before a double-in is hit. While the player's model is being built, the standard route shows
+// with "working…".
+const skillFor = id => { const p = P.players.find(x => x.id === id); const k = P.skill[id]; return p && p.checkout && p.checkout.on && k ? k : null; };
+const aimName = a => a.label;
 function renderCheckout(st, l, s) {
   const el = $('checkout');
   let html = '', say = '';
   if (!st.finished && window.Checkout) {
     const i = l.turn, v = l.visit && l.visit.playerIdx === i ? l.visit : null;
     const rem = l.remaining[i] - (v ? v.scored : 0), left = 3 - (v ? v.darts.length : 0);
-    const a = (s.checkIn !== 'double' || l.checkedIn[i]) && rem <= 170 ? Checkout.advice(s.checkOut, rem, left) : null;
-    if (a && a.route) {
-      html = `<span>Out</span>${a.route.map(d => `<b>${Checkout.name(d)}</b>`).join('<i>·</i>')}`;
-      say = `Checkout ${Checkout.label(a.route).replace(/ · /g, ', ')}`;
-    } else if (a && a.setup) {
-      const why = left === 3 ? 'No 3-dart finish' : `No finish with ${left} dart${left > 1 ? 's' : ''}`;
-      html = `<span>${why} · aim</span><b>${Checkout.name(a.setup)}</b>`;
-      say = `${why}. Aim ${Checkout.name(a.setup)}`;
-    }
+    const open = s.checkIn !== 'double' || l.checkedIn[i];
+    const a = open && rem <= 170 ? Checkout.advice(s.checkOut, rem, left) : null;
+    const k = open && window.Advice ? skillFor(P.match.playerIds[i]) : null;
+    const m = k ? Advice.get(k.S, s.checkOut) : null;
+    const sk = m ? SkillCheckout.advise(m, rem, left) : null;
+    const std = () => {
+      if (a && a.route) {
+        html = `<span>Out</span>${a.route.map(d => `<b>${Checkout.name(d)}</b>`).join('<i>·</i>')}`;
+        say = `Checkout ${Checkout.label(a.route).replace(/ · /g, ', ')}`;
+      } else if (a && a.setup) {
+        const why = left === 3 ? 'No 3-dart finish' : `No finish with ${left} dart${left > 1 ? 's' : ''}`;
+        html = `<span>${why} · aim</span><b>${Checkout.name(a.setup)}</b>`;
+        say = `${why}. Aim ${Checkout.name(a.setup)}`;
+      }
+    };
+    if (k && !m) {
+      std();
+      if (html) html += '<small class="cowork">working…</small>';
+      else { html = '<small class="cowork">Working out advice for your accuracy…</small>'; say = 'Working out advice for your accuracy'; }
+    } else if (sk && P.showStd && a) {
+      std();
+      html += '<button class="cosw" data-co="skill">Your route</button>';
+    } else if (sk && sk.aim) {
+      const pct = sk.p > 0 && sk.pct < 1 ? 'under 1%' : `${sk.pct}%`;
+      html = `<span>Aim</span><b>${aimName(sk.aim)}</b><span>${pct} this visit</span>` +
+        (sk.next ? `<small>then ${aimName(sk.next)}</small>` : '') +
+        (a ? '<button class="cosw" data-co="std">Standard</button>' : '');
+      say = `Aim ${aimName(sk.aim)}, ${pct} chance to finish this visit` + (sk.next ? `, then ${aimName(sk.next)}` : '');
+    } else if (sk && sk.setup) {
+      html = `<span>Setup · aim</span><b>${aimName(sk.setup)}</b><small>leaves you best placed</small>` +
+        (a ? '<button class="cosw" data-co="std">Standard</button>' : '');
+      say = `Setup: aim ${aimName(sk.setup)}, it leaves you best placed`;
+    } else std();
   }
-  if (el.dataset.say !== say) { el.innerHTML = html; el.dataset.say = say; el.setAttribute('aria-label', say); }
+  if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; el.setAttribute('aria-label', say); }
   el.classList.toggle('empty', !html);
+}
+// T018: "Standard" shows the standard route next to a skill-aware one, "Your route" goes back
+$('checkout').addEventListener('click', e => {
+  const b = e.target.closest('[data-co]'); if (!b) return;
+  P.showStd = b.dataset.co === 'std'; renderGame();
+});
+// The spread each player in the match uses (T015); their models are built in the background
+async function loadSkills() {
+  if (!P.match || !window.Advice || !Store.mode) return;
+  try {
+    const sessions = await Store.all('sessions');
+    P.match.playerIds.forEach(id => {
+      const p = P.players.find(x => x.id === id);
+      P.skill[id] = p && !p.isBot ? Advice.skillOf(p, sessions) : null;
+      const k = skillFor(id);
+      if (k) Advice.ensure(k.S, P.match.settings.checkOut);
+    });
+  } catch (e) { console.warn('Checkout advice unavailable', e); }
+  if (P.st && !$('pGame').hidden) renderGame();
+}
+if (window.Advice) {
+  bus.on('advice', () => { if (P.st && !$('pGame').hidden) renderGame(); });
+  bus.on('fit', () => { if (P.match) loadSkills(); });
 }
 function drawBoard() {
   const cv = $('gboard'); if (!cv.offsetParent || !P.st) return;
@@ -217,7 +270,7 @@ function commit(event) {
     if (P.mode === 'total') vpad.message(r.error.message); else live(r.error.message);
     return false;
   }
-  P.st = r.state; vpad.clear(); keypad.reset();
+  P.st = r.state; vpad.clear(); keypad.reset(); P.showStd = false;
   saveMatch(); renderGame(); announce();
   if (P.st.last) showEnd();
   return true;
@@ -357,11 +410,55 @@ const menuDlg = $('menuDlg');
 function renderMenu(confirming) {
   $('menuTitle').textContent = confirming ? 'Abandon this match?' : 'Match';
   $('menuSub').textContent = confirming ? 'The match ends here and is kept as abandoned, so it does not count in stats. Undo cannot bring it back.' : formatInfo(P.st);
+  renderAdviceSettings(confirming);
   $('menuBtns').innerHTML = confirming
     ? '<button class="ghost" data-menu="back">Keep playing</button><button class="ghost danger" data-menu="abandon" style="margin-left:auto">Abandon match</button>'
     : '<button class="ghost" data-menu="ask">Abandon match…</button><button class="primary" data-menu="close" style="margin-left:auto">Keep playing</button>';
 }
 $('gMenu').onclick = () => { renderMenu(false); menuDlg.showModal(); };
+
+// T017: per-player skill-aware checkouts (FR-010). The switch shows once the player has a spread, from
+// 10+ darts in the aim coach or set by hand here.
+const fmt1 = v => (Math.round(v * 10) / 10).toFixed(1);
+function renderAdviceSettings(hide) {
+  const box = $('menuAdvice');
+  box.hidden = hide || !window.Advice;
+  if (box.hidden) return;
+  const ids = P.match.playerIds.filter((id, i, a) => a.indexOf(id) === i);
+  box.innerHTML = '<h3>Checkout advice</h3>' + ids.map(id => {
+    const p = P.players.find(x => x.id === id); if (!p || p.isBot) return '';
+    const cfg = p.checkout || {}, k = P.skill[id], hand = cfg.sigma != null;
+    const from = k ? (hand ? `Spread set by hand: ${fmt1(k.sigma)} mm.` : `Spread from the aim coach: ${fmt1(k.sigma)} mm, from your last session.`)
+      : 'Throw 10 darts in the aim coach, or set your spread by hand, to get advice for your accuracy.';
+    const sw = k ? `<label class="tog"><input type="checkbox" data-adv="on" data-id="${id}"${cfg.on ? ' checked' : ''}> Skill-aware checkouts</label>` : '';
+    const slider = hand
+      ? `<div class="advsl"><input type="range" min="3" max="80" step="1" value="${Math.round(cfg.sigma)}" data-adv="sigma" data-id="${id}" aria-label="${esc(p.name)}'s spread in mm"><output>${Math.round(cfg.sigma)} mm</output></div>`
+      : '';
+    const link = hand ? `<button class="link" data-adv="aim" data-id="${id}">Use the aim coach instead</button>` : `<button class="link" data-adv="hand" data-id="${id}">Set spread by hand</button>`;
+    return `<div class="advp"><b>${esc(p.name)}</b>${sw}<p class="sub">${from}</p>${slider}${link}</div>`;
+  }).join('');
+}
+async function setAdvice(id, cfg) {
+  const p = P.players.find(x => x.id === id);
+  const next = Object.assign({ on: false, sigma: null }, p.checkout, cfg);
+  Object.assign(p, await Store.players.setCheckout(id, next));
+  await loadSkills();
+  renderAdviceSettings(false);
+}
+$('menuAdvice').addEventListener('change', e => {
+  const t = e.target, id = t.dataset.id; if (!id) return;
+  if (t.dataset.adv === 'on') setAdvice(id, { on: t.checked });
+  else if (t.dataset.adv === 'sigma') setAdvice(id, { sigma: +t.value, on: true });
+});
+$('menuAdvice').addEventListener('input', e => {
+  const t = e.target; if (t.dataset.adv === 'sigma') t.nextElementSibling.textContent = `${t.value} mm`;
+});
+$('menuAdvice').addEventListener('click', e => {
+  const b = e.target.closest('button[data-adv]'); if (!b) return;
+  const id = b.dataset.id, k = P.skill[id];
+  if (b.dataset.adv === 'hand') setAdvice(id, { sigma: k ? Math.round(k.sigma) : 25, on: true });
+  else setAdvice(id, { sigma: null });
+});
 $('menuBtns').addEventListener('click', async e => {
   const b = e.target.closest('[data-menu]'); if (!b) return;
   const k = b.dataset.menu;
@@ -388,7 +485,7 @@ async function init() {
     const id = await Store.meta.get('currentMatchId');
     const m = id && await Store.get('matches', id);
     if (m && m.status === 'in-progress') {
-      try { P.st = X01.replay(m); P.match = m; }
+      try { P.st = X01.replay(m); P.match = m; loadSkills(); }
       catch (e) { console.error(e); $('pResumeErr').hidden = false; $('pResumeErr').textContent = 'The last match could not be reopened: its saved entries are damaged.'; }
     }
   } catch (e) { console.error('Play failed to load', e); }

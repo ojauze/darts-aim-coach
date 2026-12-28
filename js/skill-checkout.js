@@ -221,12 +221,31 @@ var SkillCheckout = (function () {
     return { step: step, model: function () { return m; } };
   }
   function build(S, rule, opts) { var b = builder(S, rule, opts); while (b.step(1e9) < 1); return b.model(); }
-  // The parts a model needs, as plain data for postMessage, and back
-  function toData(m) { return { S: m.S, rule: m.rule, rows: m.H.rows, W: m.W, SA: m.SA, V: m.V, A: m.A }; }
-  function fromData(d) {
-    var smax = d.rule === 'double' ? 170 : 180, FIN = new Uint8Array(NO);
-    for (var o = 0; o < NO; o++) FIN[o] = isFinishing(o, d.rule) ? 1 : 0;
-    return { S: d.S, rule: d.rule, H: { S: d.S, rows: d.rows }, W: d.W, SA: d.SA, V: d.V, A: d.A, smax: smax, stride: smax + 1, FIN: FIN };
+  // ---------- Cache key and storage form (FR-014) ----------
+  // Σ is rounded to 1 mm (σx, σy) and ρ to 0.05; the model is built from the rounded Σ, so it matches its key.
+  function round(S) {
+    var sx = Math.max(1, Math.round(Math.sqrt(S[0]))), sy = Math.max(1, Math.round(Math.sqrt(S[2])));
+    var rho = Math.round(S[1] / Math.sqrt(S[0] * S[2]) / 0.05) * 0.05;
+    rho = Math.max(-0.9, Math.min(0.9, Math.round(rho * 100) / 100)) || 0;
+    return { sx: sx, sy: sy, rho: rho, S: [sx * sx, rho * sx * sy, sy * sy] };
+  }
+  function key(S, rule) { var r = round(S); return rule + ':' + r.sx + ':' + r.sy + ':' + r.rho.toFixed(2); }
+  // pack: compact typed arrays (Float32 probabilities), for postMessage and IndexedDB. unpack: back to a model.
+  function pack(m) {
+    var rows = m.H.rows, n = 0, a;
+    for (a = 0; a < NA; a++) n += rows[a].o.length;
+    var off = new Uint16Array(NA + 1), o = new Uint8Array(n), p = new Float32Array(n), k = 0;
+    for (a = 0; a < NA; a++) { off[a] = k; o.set(rows[a].o, k); p.set(rows[a].p, k); k += rows[a].o.length; }
+    off[NA] = k;
+    return { key: key(m.S, m.rule), rule: m.rule, S: m.S.slice(), off: off, o: o, p: p,
+      W: new Float32Array(m.W), SA: m.SA, V: new Float32Array(m.V), A: m.A };
+  }
+  function unpack(d) {
+    var smax = d.rule === 'double' ? 170 : 180, FIN = new Uint8Array(NO), rows = [];
+    for (var j = 0; j < NO; j++) FIN[j] = isFinishing(j, d.rule) ? 1 : 0;
+    for (var a = 0; a < NA; a++) rows.push({ o: d.o.subarray(d.off[a], d.off[a + 1]), p: d.p.subarray(d.off[a], d.off[a + 1]) });
+    var W = new Float64Array(d.W); if (d.rule !== 'straight') W[1] = Infinity;
+    return { key: d.key, S: d.S, rule: d.rule, H: { S: d.S, rows: rows }, W: W, SA: d.SA, V: d.V, A: d.A, smax: smax, stride: smax + 1, FIN: FIN };
   }
   function visitP(m, s, d) { return s > m.smax || s < 0 ? 0 : m.V[d * m.stride + s]; }
   function visits(m, s) { return m.W[s]; }
@@ -285,7 +304,7 @@ var SkillCheckout = (function () {
 
   return {
     AIMS: AIMS, OUT_SCORE: OUT_SCORE, outIndex: outIndex, isFinishing: isFinishing, TIE: TIE, SAME_AFTER: SAME_AFTER,
-    hitMatrix: hitMatrix, build: build, builder: builder, toData: toData, fromData: fromData, visitP: visitP, visits: visits, candidates: candidates, advise: advise,
+    hitMatrix: hitMatrix, build: build, builder: builder, round: round, key: key, pack: pack, unpack: unpack, visitP: visitP, visits: visits, candidates: candidates, advise: advise,
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = SkillCheckout;

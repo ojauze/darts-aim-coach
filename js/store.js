@@ -8,9 +8,12 @@
 // Classic script: defines `Store` in the page, and module.exports under Node (tests).
 var Store = (function () {
   'use strict';
-  var DB_NAME = 'aim-coach', DB_VERSION = 1;
+  var DB_NAME = 'aim-coach', DB_VERSION = 2;
   var LEGACY_KEY = 'dart-aim-v1', FALLBACK_KEY = 'aim-coach-fallback-v1';
-  var STORES = { players: 'id', sessions: 'id', matches: 'id', meta: 'key' };
+  // Version 2 (spec 003) adds `advice`: skill-aware checkout models, one per rounded spread and rule.
+  var STORES = { players: 'id', sessions: 'id', matches: 'id', meta: 'key', advice: 'key' };
+  var NOT_MIRRORED = { advice: true }; // large and rebuildable: kept out of the localStorage fallback
+  var ADVICE_KEEP = 20;
   var OPEN_TIMEOUT_MS = 2500;
 
   var backend = null, openedResolve;
@@ -67,11 +70,12 @@ var Store = (function () {
     var data = {};
     Object.keys(STORES).forEach(function (n) { data[n] = {}; });
     var persistent = false;
+    function mirror() { var out = {}; Object.keys(data).forEach(function (n) { if (!NOT_MIRRORED[n]) out[n] = data[n]; }); return JSON.stringify(out); }
     if (ls) {
       try {
         var saved = JSON.parse(ls.getItem(FALLBACK_KEY) || 'null');
-        if (saved) Object.keys(STORES).forEach(function (n) { if (saved[n]) data[n] = saved[n]; });
-        ls.setItem(FALLBACK_KEY, JSON.stringify(data)); // probe: can we write?
+        if (saved) Object.keys(STORES).forEach(function (n) { if (saved[n] && !NOT_MIRRORED[n]) data[n] = saved[n]; });
+        ls.setItem(FALLBACK_KEY, mirror()); // probe: can we write?
         persistent = true;
       } catch (e) { persistent = false; }
     }
@@ -85,7 +89,7 @@ var Store = (function () {
           else delete data[o.store][o.del];
         });
         if (b.persistent) {
-          try { ls.setItem(FALLBACK_KEY, JSON.stringify(data)); }
+          try { ls.setItem(FALLBACK_KEY, mirror()); }
           catch (e) { b.persistent = api.persistent = false; b.mode = api.mode = 'memory'; }
         }
         return Promise.resolve();
@@ -120,6 +124,37 @@ var Store = (function () {
       });
     },
   };
+
+  // Per-player checkout advice settings (spec 003, FR-010): { on, sigma } where sigma is a σ set by hand (mm) or null.
+  api.players.setCheckout = function (id, cfg) {
+    return need().get('players', id).then(function (p) {
+      if (!p) throw new Error('No such player');
+      p.checkout = { on: !!cfg.on, sigma: cfg.sigma != null ? +cfg.sigma : null };
+      return need().write([{ store: 'players', put: p }]).then(function () { return p; });
+    });
+  };
+
+  // ---------- Skill-aware checkout models (spec 003, FR-014) ----------
+  // A record is SkillCheckout.pack(model): { key, ... typed arrays }. The 20 most recently used are kept;
+  // meta 'adviceIndex' holds [{ key, at }].
+  api.advice = {
+    get: function (key) {
+      return need().get('advice', key).then(function (rec) {
+        if (!rec) return rec;
+        return touch(key, []).then(function () { return rec; });
+      });
+    },
+    put: function (rec) { return touch(rec.key, [{ store: 'advice', put: rec }]); },
+  };
+  function touch(key, ops) {
+    return api.meta.get('adviceIndex').then(function (idx) {
+      idx = (idx || []).filter(function (e) { return e.key !== key; });
+      idx.unshift({ key: key, at: Date.now() });
+      idx.slice(ADVICE_KEEP).forEach(function (e) { ops.push({ store: 'advice', del: e.key }); });
+      ops.push({ store: 'meta', put: { key: 'adviceIndex', value: idx.slice(0, ADVICE_KEEP) } });
+      return need().write(ops);
+    });
+  }
 
   // ---------- One-time migration from the single localStorage blob (v1 app) ----------
   // Creates the default player "Me", gives every saved session that player, and copies the

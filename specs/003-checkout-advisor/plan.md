@@ -1,7 +1,7 @@
 # 003: Checkout advisor, plan
 
 **Spec:** [spec.md](spec.md), Accepted 2026-12-27
-**Status:** Phase 1 implemented and checked on iPhone 2026-12-28; phase 2 maths built 2026-12-28 (iPhone timing pending); deviations in [tasks.md](tasks.md) and under "Deviations" below
+**Status:** Phase 1 implemented and checked on iPhone 2026-12-28; phase 2 maths built 2026-12-28, under 4 s on iPhone; phase 3 (cache and screens) built 2026-12-28; deviations in [tasks.md](tasks.md) and under "Deviations" below
 **Shipping order:** 3 of 7, after 001 and 005
 **Builds on:**
 - `x01.js`: `dartScore`, `isFinishingDart`, `minDartsToFinish`;
@@ -141,3 +141,10 @@ W(s) is the expected number of visits to check out from s at the start of a visi
 - **W rises overall, not at every step.** Some low scores are harder than higher ones: from 2, only D1 finishes and a single 1 busts, so W(2) > W(62) at σ 20 mm. The test checks W(s + 60) ≥ W(s) from 41 up and that 60-point block averages rise.
 - **Sanity test at 1 mm, not under 3 mm.** At 1 mm the first aim matches the standard route for all 162 finishes. From 1.5 mm the model rightly prefers the bull for many set-ups (a 6.35 mm circle is a surer target than an 8 mm treble band at that accuracy), so agreement drops to 82% at 1.5 mm.
 - **Standard route preferred when it is as good.** Among aims within 0.5 points of the best chance, the standard route's first dart is chosen when its expected visits after the dart are within 0.01 of the fewest. Otherwise the fewest visits wins (AS-6). Players know the standard routes, so a different aim is shown only when it is worth it.
+
+## Deviations (phase 3, 2026-12-28)
+
+- **Where the settings are.** The per-player switch and the σ set by hand are in the Match menu of the game screen, one block per player in the match. That is where checkout advice matters, and it needs no new settings screen. The slider runs from 3 to 80 mm in whole millimetres, matching the cache key; it is its own control, not the Explore slider.
+- **Which spread.** A σ set by hand wins. Otherwise the player's latest aim session with at least 10 darts, using the simple (round) fit, the same σ as the Stats trend. The general (tilted) fit is not used yet, though the cache key already allows for it.
+- **Page module.** `js/advice.js` holds models in memory, reads and writes the device cache, and runs builds one at a time in its own engine worker. It builds on the page when no worker can start. The aim coach emits a `fit` event when a session's fit changes; the game screen then rechecks each player's spread.
+- **Texts.** As in Part C, with a middle dot for the follow-up (`Aim T19 · 14% this visit · then D12`). Setup advice reads `Setup · aim T20 · leaves you best placed`.

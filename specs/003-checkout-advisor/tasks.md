@@ -17,14 +17,14 @@ From [plan.md](plan.md). **[P]** marks tasks that can run in parallel within the
 - [x] **T010** `visits` DP for W(s), s = 2–501: the per-dart DP for s ≥ 182; the Dinkelbach loop for s ≤ 181 (FR-013). Tests: the W sanity checks in the plan. *Done with one Newton/Dinkelbach loop for every s (it converges in 1–2 steps above 181). W rises overall, not at every step; see plan deviations.*
 - [x] **T011** Tie preference within 0.5 percentage points uses W (AS-6). Test on a constructed near-tie. *Done; tested on every state at σ = 25 mm, where real near-ties occur. The standard route's first dart also wins a tie when it is as good (within 0.01 visits).*
 - [x] **T012** Chunked background run with progress; cancel when Σ changes. *Done: worker message `advice` in 40 ms slices; a newer request cancels the running one (checked in the browser).*
-- [ ] **T013** Measure the full precompute on a real iPhone at σ = 10, 25 and 50 mm. If it takes more than 4 s, switch setup to the 41-aim set and note the deviation in this plan. *Timing page `bench.html` added. On the Mac: 0.3, 0.7 and 1.4 s. Waiting for the iPhone run.*
+- [x] **T013** Measure the full precompute on a real iPhone at σ = 10, 25 and 50 mm. If it takes more than 4 s, switch setup to the 41-aim set and note the deviation in this plan. *Timing page `bench.html` added. On the Mac: 0.3, 0.7 and 1.4 s. On the owner's iPhone, 2026-12-28: all three under 4 s, so the full aim set stays.*
 
 ## Phase 3: cache and UI
-- [ ] **T014** `store.js` DB version 2: `advice` store, key scheme, Float32 buffers, keep the 20 most recent (FR-014).
-- [ ] **T015** Trigger precompute when a fit changes and when skill-aware mode is switched on; show standard routes with "working…" until ready.
-- [ ] **T016** Skill-aware checkout line: first aim, P %, follow-up; setup advice above 170 and on bogeys (FR-012, FR-013).
-- [ ] **T017** Per-player "Skill-aware checkouts" toggle, shown only with a fit or a manual σ; manual σ slider (FR-010).
-- [ ] **T018** "Show standard route" reveal next to a skill-aware route.
+- [x] **T014** `store.js` DB version 2: `advice` store, key scheme, Float32 buffers, keep the 20 most recent (FR-014). *Done 2026-12-28: `Store.advice`, key `rule:σx:σy:ρ` from `SkillCheckout.key`, records from `SkillCheckout.pack`; the localStorage fallback keeps them in memory only. Reading a model counts as using it.*
+- [x] **T015** Trigger precompute when a fit changes and when skill-aware mode is switched on; show standard routes with "working…" until ready. *Done in `js/advice.js`: also at match start and resume. Above 170, where there is no standard route, the line reads "Working out advice for your accuracy…".*
+- [x] **T016** Skill-aware checkout line: first aim, P %, follow-up; setup advice above 170 and on bogeys (FR-012, FR-013). *Done: "Aim T19 · 14% this visit · then D12", "under 1%" for tiny chances, "Setup · aim T20 · leaves you best placed". Advice takes 0.08 ms per dart once the model is loaded.*
+- [x] **T017** Per-player "Skill-aware checkouts" toggle, shown only with a fit or a manual σ; manual σ slider (FR-010). *Done in the Match menu during a game (see plan deviations).*
+- [x] **T018** "Show standard route" reveal next to a skill-aware route. *Done: a "Standard" button on the line, "Your route" to go back; the next dart returns to the skill-aware route.*
 
 ## Phase 4: integration
 - [ ] **T019** Service worker files and cache bump; README; set this spec to **Implemented**.

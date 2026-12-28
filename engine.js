@@ -303,12 +303,12 @@ var Darts = (function () {
         if (typeof SkillCheckout === 'undefined') importScripts('js/x01.js', 'js/checkout.js', 'js/skill-checkout.js');
         var ajob = ++adviceJob, t0 = Date.now();
         var prefer = function (s, d) { var r = Checkout.route(m.rule, s, d); return r ? Checkout.code(r[0]) : null; };
-        var b = SkillCheckout.builder(m.S, m.rule, { prefer: prefer });
+        var b = SkillCheckout.builder(SkillCheckout.round(m.S).S, m.rule, { prefer: prefer });
         var slice = function () {
           if (ajob !== adviceJob) { self.postMessage({ id: m.id, cancelled: true }); return; }
           var f = b.step(40);
           if (f < 1) { self.postMessage({ id: m.id, progress: f }); setTimeout(slice, 0); return; }
-          self.postMessage({ id: m.id, result: SkillCheckout.toData(b.model()), ms: Date.now() - t0 });
+          self.postMessage({ id: m.id, result: SkillCheckout.pack(b.model()), ms: Date.now() - t0 });
         };
         slice();
       } else if (m.type === 'path') {

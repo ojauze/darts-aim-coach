@@ -175,7 +175,7 @@ async function refreshAim() {
     $('aimWhere').textContent = 'Working it out…';
     fit = await call('fit', { model: state.model, throws: s.throws.map(t => t.x !== undefined ? { x: t.x, y: t.y } : { ring: t.ring, n: t.n }) });
     if (general) s.gfit = fit; else s.fit = fit;
-    save();
+    save(); bus.emit('fit', { playerId: state.playerId }); // spec 003: checkout advice follows the new spread
   }
   if (tok !== aimToken) return;
   const S = general ? fit.S : [fit.s, 0, fit.s];

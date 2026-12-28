@@ -32,7 +32,7 @@ Keep the screen on until it finishes; it takes a few seconds.</p>
         var m = e.data;
         if (m.progress !== undefined) return;
         w.terminate();
-        var model = SkillCheckout.fromData(m.result), a = SkillCheckout.advise(model, 40, 3);
+        var model = SkillCheckout.unpack(m.result), a = SkillCheckout.advise(model, 40, 3);
         done({ sigma: sigma, ms: performance.now() - t0, inWorker: m.ms, advice: a.aim.label + ', ' + a.pct + '%' });
       };
       w.postMessage({ type: 'advice', id: 1, S: [sigma * sigma, 0, sigma * sigma], rule: 'double' });

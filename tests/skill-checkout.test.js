@@ -136,3 +136,19 @@ test('T011 / AS-6: among aims within 0.5 points of the best, the one leaving few
   }
   assert.ok(ties > 0, 'the case comes up');
 });
+
+test('T014: cache key rounds σ to 1 mm and ρ to 0.05; the packed form gives the same advice', () => {
+  assert.equal(K.key([15.4 ** 2, 0, 15.4 ** 2], 'double'), 'double:15:15:0.00');
+  assert.equal(K.key([15.6 ** 2, 0, 15.6 ** 2], 'double'), 'double:16:16:0.00');
+  const sx = 20, sy = 30;
+  assert.equal(K.key([sx * sx, 0.33 * sx * sy, sy * sy], 'master'), 'master:20:30:0.35');
+  assert.deepEqual(K.round([15.4 ** 2, 0, 15.4 ** 2]).S, [225, 0, 225]);
+  const m = model(15), u = K.unpack(K.pack(m));
+  assert.equal(u.key, 'double:15:15:0.00');
+  for (const [s, d] of [[40, 3], [100, 3], [32, 1], [62, 2], [169, 3], [301, 3], [2, 1]]) {
+    const a = K.advise(m, s, d), b = K.advise(u, s, d);
+    assert.equal(b.aim && b.aim.key, a.aim && a.aim.key, `${s}/${d}`);
+    assert.equal(b.pct, a.pct, `${s}/${d}`);
+    assert.equal(b.setup && b.setup.key, a.setup && a.setup.key, `${s}/${d}`);
+  }
+});
