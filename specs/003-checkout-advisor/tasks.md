@@ -27,5 +27,5 @@ From [plan.md](plan.md). **[P]** marks tasks that can run in parallel within the
 - [x] **T018** "Show standard route" reveal next to a skill-aware route. *Done: a "Standard" button on the line, "Your route" to go back; the next dart returns to the skill-aware route.*
 
 ## Phase 4: integration
-- [ ] **T019** Service worker files and cache bump; README; set this spec to **Implemented**.
-- [ ] **T020** On iPhone: play one 501 leg in each mode; check the advice appears within 100 ms of each dart once cached.
+- [x] **T019** Service worker files and cache bump; README; set this spec to **Implemented**. *Done 2026-12-28: cache v8 with `js/skill-checkout.js`, `js/advice.js` and `bench.html`; README updated.*
+- [x] **T020** On iPhone: play one 501 leg in each mode; check the advice appears within 100 ms of each dart once cached. *Checked on the owner's iPhone 2026-12-28 (commit 988045a): both modes work.*

@@ -1,7 +1,7 @@
 # 003: Checkout advisor, plan
 
 **Spec:** [spec.md](spec.md), Accepted 2026-12-27
-**Status:** Phase 1 implemented and checked on iPhone 2026-12-28; phase 2 maths built 2026-12-28, under 4 s on iPhone; phase 3 (cache and screens) built 2026-12-28; deviations in [tasks.md](tasks.md) and under "Deviations" below
+**Status:** Implemented 2026-12-28, all phases checked on iPhone; deviations in [tasks.md](tasks.md) and under "Deviations" below
 **Shipping order:** 3 of 7, after 001 and 005
 **Builds on:**
 - `x01.js`: `dartScore`, `isFinishingDart`, `minDartsToFinish`;
