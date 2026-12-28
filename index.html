@@ -135,6 +135,20 @@ textarea{width:100%;min-height:90px;font:16px/1.4 ui-monospace,Menlo,monospace;b
 .seats li .bt{font-size:12px;color:var(--mute);font-weight:500;margin-left:6px}
 .pcard .vd i.aim{font-style:normal}
 #bpad.botturn .drow #gMiss{visibility:hidden}
+/* Coach (spec 011): tips as match cards, strongest first */
+.tips{display:grid;gap:10px}
+.tip{background:var(--card);border-left:4px solid var(--blue);border-radius:8px;padding:12px 14px;display:grid;gap:6px}
+.tip:first-child{border-left-color:var(--red)}
+.tip h3{font:400 26px/1.05 var(--disp);letter-spacing:.01em;margin:0}
+.tip p{margin:0}
+.tip .basis{color:var(--mute);font-size:13px}
+.tip button{justify-self:start;margin-top:4px}
+.crules{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.crules li{display:grid;gap:2px;padding:8px 12px;border-radius:8px;background:var(--card);font-size:14px}
+.crules b{font-weight:600;font-size:15px}
+.crules .st{font-style:normal;font-weight:700;font-size:12px;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.crules .tip-on{background:var(--red);color:#fff}.crules .clear{background:var(--line);color:var(--ink)}.crules .need{border:1px solid var(--line);color:var(--mute)}
+.crules small{color:var(--mute);font-size:13px}
 /* Backup reminder (spec 005 FR-043) */
 .backup{border:1px solid var(--red);border-left:4px solid var(--red);border-radius:8px;padding:10px 14px;background:var(--card)}
 .backup p{margin:0 0 8px}
@@ -440,6 +454,7 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
         <button data-s="overview" aria-pressed="true">Overview</button>
         <button data-s="history" aria-pressed="false">History</button>
         <button data-s="doubles" aria-pressed="false">Doubles</button>
+        <button data-s="coach" aria-pressed="false">Coach</button>
       </div>
       <div class="seg sm" role="group" aria-label="Which game" id="sGame" hidden>
         <button data-g="x01" aria-pressed="true">X01</button><button data-g="cricket" aria-pressed="false">Cricket</button><button data-g="train" aria-pressed="false">Training</button>
@@ -509,6 +524,13 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
           </form>
           <p class="sub" id="sMsg" role="status"></p>
         </div>
+      </div>
+      <div class="panel" id="sCoach" hidden>
+        <p class="sub" id="sCoachIntro"></p>
+        <div class="tips" id="sTips"></div>
+        <span class="lab">What the coach looks at</span>
+        <ul class="crules" id="sRules"></ul>
+        <p class="sub">Tips use your finished X01 matches and drills from the last 90 days. A tip appears only when the numbers show a clear difference, not chance.</p>
       </div>
       <div class="panel" id="sDoubles" hidden>
         <div class="seg sm" role="group" aria-label="Darts from" id="sDblSrc">
@@ -740,6 +762,7 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
 <script src="js/skill-checkout.js"></script>
 <script src="js/advice.js"></script>
 <script src="js/stats.js"></script>
+<script src="js/coach.js"></script>
 <script src="js/voice.js"></script>
 <script src="js/voice-ui.js"></script>
 <script src="js/cricket-ui.js"></script>

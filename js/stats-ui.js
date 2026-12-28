@@ -74,7 +74,7 @@ function render() {
   $('sPlayers').hidden = humans.length < 2;
   $('sPlayers').innerHTML = humans.map(p => `<button class="chip" data-p="${p.id}" aria-pressed="${p.id === S.pid}">${esc(p.name)}</button>`).join('');
   document.querySelectorAll('#sTabs [data-s]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === S.screen)));
-  $('sBots').hidden = S.screen === 'doubles' || !S.matches.some(m => m.status === 'finished' && isBotMatch(m));
+  $('sBots').hidden = S.screen === 'doubles' || S.screen === 'coach' || !S.matches.some(m => m.status === 'finished' && isBotMatch(m));
   $('sBots').setAttribute('aria-pressed', String(S.bots));
   const entries = myEntries(), cricket = myCricket(), training = myTraining();
   // Spec 002 / 008: the overview shows X01, Cricket or Training; each choice appears once the player has one
@@ -95,6 +95,8 @@ function render() {
   $('sOverview').hidden = S.screen !== 'overview' || none || cr || tr;
   $('sHistory').hidden = S.screen !== 'history';
   $('sDoubles').hidden = S.screen !== 'doubles';
+  $('sCoach').hidden = S.screen !== 'coach';
+  if (S.screen === 'coach') renderCoach();
   if (S.screen === 'overview' && !none && !cr) renderOverview(entries);
   if (S.screen === 'history') renderHistory(entries.concat(cricket));
   if (S.screen === 'doubles') renderDoubles();
@@ -549,6 +551,32 @@ $('sDelForm').onsubmit = async e => {
 };
 
 // ---------- Events ----------
+// ---------- Coach (spec 011) ----------
+let coachCache = { key: null, res: null };
+function coachResult() {
+  const last = S.matches.reduce((a, m) => Math.max(a, m.events && m.events.length ? m.events[m.events.length - 1].ts || 0 : 0), 0);
+  const key = [S.pid, S.matches.length, last].join('|');
+  if (coachCache.key !== key) coachCache = { key, res: Coach.analyze(S.matches, S.pid) };
+  return coachCache.res;
+}
+function renderCoach() {
+  if (!S.pid) { $('sCoachIntro').textContent = 'Add a player in Play to start.'; $('sTips').innerHTML = ''; $('sRules').innerHTML = ''; return; }
+  const r = coachResult();
+  $('sCoachIntro').textContent = r.cards.length
+    ? `${r.cards.length === 1 ? 'One tip' : r.cards.length + ' tips'} for ${nameOf(S.pid)}, the strongest first.`
+    : `No clear pattern for ${nameOf(S.pid)} yet. Keep playing: the list below shows what each tip still needs.`;
+  $('sTips').innerHTML = r.cards.map((c, i) => `<article class="tip"><h3>${esc(c.title)}</h3><p>${esc(c.finding)}</p><p class="sub">${esc(c.why)}</p><p class="basis">${esc(c.basis)}</p>${
+    c.action ? `<button class="primary" data-coach="${i}">${esc(c.action.label)}</button>` : ''}</article>`).join('');
+  const label = { tip: ['tip-on', 'Tip shown'], clear: ['clear', 'No clear pattern'], need: ['need', 'Needs more data'] };
+  $('sRules').innerHTML = r.rules.map(x => `<li><span><b>${esc(x.name)}</b><i class="st ${label[x.state][0]}">${label[x.state][1]}</i></span>${
+    x.state !== 'tip' && x.need ? `<small>${esc(x.need)}</small>` : ''}</li>`).join('');
+}
+$('sTips').onclick = e => {
+  const b = e.target.closest('[data-coach]'); if (!b) return;
+  const c = coachResult().cards[+b.dataset.coach]; if (!c || !c.action) return;
+  bus.emit('train:open', { drillId: c.action.drillId, opts: c.action.opts, playerId: S.pid });
+};
+
 $('sTabs').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; S.screen = b.dataset.s; $('sMsg').textContent = ''; render(); };
 $('sPlayers').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; S.pid = b.dataset.p; S.shown = PAGE; render(); };
 $('sBots').onclick = () => { S.bots = !S.bots; render(); };

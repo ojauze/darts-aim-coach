@@ -302,6 +302,16 @@ function showTrain() {
   if (T.ready && Store.mode && !T.attempt) Store.all('matches').then(ms => { T.matches = ms.filter(m => m.game === 'drill'); if (onTrain() && T.view === 'pick') renderPick(); }).catch(() => {});
 }
 Router.on('train', showTrain);
+// Spec 011 FR-005: a coach tip opens a drill's setup with its options set (a drill in progress is kept)
+bus.on('train:open', ({ drillId, opts, playerId }) => {
+  if (!T.attempt && Drills.get(drillId)) {
+    T.drillId = drillId; T.opts = Object.assign(optsFor(drillId), opts);
+    if (playerId && humans().some(p => p.id === playerId)) T.playerId = playerId;
+    else if (!T.playerId || !humans().some(p => p.id === T.playerId)) T.playerId = (humans()[0] || {}).id || null;
+    T.view = 'setup';
+  }
+  location.hash = '#train';
+});
 bus.on('players', async () => { if (!Store.mode) return; T.players = await Store.players.list(); if (onTrain() && !T.attempt) render(); });
 const ro = new ResizeObserver(() => { if (T.attempt && onTrain()) requestAnimationFrame(drawBoards); });
 ro.observe($('main'));
