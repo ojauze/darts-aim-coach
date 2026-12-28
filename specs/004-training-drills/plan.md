@@ -1,7 +1,7 @@
 # 004: Training drills, plan
 
 **Spec:** [spec.md](spec.md), Accepted 2026-12-27
-**Status:** Phases 1–3 built 2026-12-28; iPhone check (T016) to do
+**Status:** Implemented 2026-12-28, checked on iPhone; deviations below
 **Shipping order:** 4 of 7, after 003
 **Builds on:**
 - `entry.js` (per-dart and tap entry), `board.js` (target highlight), `x01.js` (121 checkout);

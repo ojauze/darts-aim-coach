@@ -23,6 +23,6 @@ From [plan.md](plan.md). **[P]** marks tasks that can run in parallel within the
 - [x] **T014** Layout check at 375 × 667 for each drill. *Done in the browser at 375 × 667 for Bob's 27, 121, Around the clock and target practice (board mode); the keypad stays fully on screen.*
 
 ## Phase 4: integration
-- [ ] **T015** Service worker files and cache bump; README; set this spec to **Implemented**. *Cache v9 with `js/drills.js`, README updated; the spec becomes Implemented after T016.*
-- [ ] **T016** On iPhone: play one full Bob's 27 and one 121 session; check resume after closing the app.
+- [x] **T015** Service worker files and cache bump; README; set this spec to **Implemented**. *Done 2026-12-28: cache v9 with `js/drills.js`, README updated, spec set to Implemented after T016.*
+- [x] **T016** On iPhone: play one full Bob's 27 and one 121 session; check resume after closing the app. *Checked on the owner's iPhone 2026-12-28 (commit 94d2e1e): all fine.*
 - [x] **T017** FR-006 stays off. Add a note in `features.md` that it waits for spec 008. *Done: note added in features.md.*
