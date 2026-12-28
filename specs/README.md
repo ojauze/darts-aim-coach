@@ -35,7 +35,7 @@ A spec moves through these statuses: **Draft → Accepted → Planned → Implem
 | # | Feature | Priority | Status |
 |---|---|---|---|
 | [001](001-x01-match/spec.md) | X01 match scoring (501, 301…), players, legs and sets | P1 | Implemented (deployed and checked on iPhone) |
-| [002](002-cricket/spec.md) | Cricket | P3 | Planned |
+| [002](002-cricket/spec.md) | Cricket | P3 | Implemented (iPhone check pending) |
 | [003](003-checkout-advisor/spec.md) | Checkout advisor | P2 | Implemented (deployed and checked on iPhone) |
 | [004](004-training-drills/spec.md) | Training drills | P2 | Implemented (deployed and checked on iPhone) |
 | [005](005-stats-history/spec.md) | Stats and history | P1 | Implemented (deployed and checked on iPhone) |

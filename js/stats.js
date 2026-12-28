@@ -5,6 +5,7 @@
 var Stats = (function () {
   'use strict';
   var X = typeof X01 !== 'undefined' ? X01 : require('./x01.js');
+  var CR = typeof Cricket !== 'undefined' ? Cricket : require('./cricket.js');
   var VERSION = 1; // bump to make stored summaries recompute (T009)
 
   function bandOf(total) {
@@ -16,6 +17,7 @@ var Stats = (function () {
 
   // ---------- Per-match summary (FR-001) ----------
   function summarize(match, st) {
+    if (match.game === 'cricket') return summarizeCricket(match, st);
     st = st || X.replay(match);
     var players = match.playerIds.map(function (id, i) {
       var ps = st.players[i], bands = { '180': 0, '140+': 0, '100+': 0, '60+': 0 };
@@ -37,6 +39,42 @@ var Stats = (function () {
       players: players,
     };
   }
+  // Spec 002 FR-011, T010: a Cricket match's summary. MPR counts every mark, dead targets included.
+  function summarizeCricket(match, st) {
+    st = st || CR.replay(match);
+    var players = match.playerIds.map(function (id, i) {
+      var ps = st.players[i], best = 0;
+      st.legs.forEach(function (l) { l.visits.forEach(function (v) { if (v.playerIdx === i && v.marks > best) best = v.marks; }); });
+      return {
+        playerId: id, darts: ps.darts, visits: ps.visits, marks: ps.marks, points: ps.points,
+        mpr: ps.visits ? ps.marks / ps.visits : null, mostMarks: best,
+        legsWon: st.legsWonTotal[i], setsWon: st.setsWon[i], won: st.finished && st.winner === i,
+      };
+    });
+    return {
+      v: VERSION, game: 'cricket', finishedAt: lastTs(match), variant: match.settings.variant, roundLimit: match.settings.roundLimit,
+      legs: st.legs.filter(function (l) { return l.winner !== null; }).length, winnerId: st.finished ? match.playerIds[st.winner] : null,
+      players: players,
+    };
+  }
+  // One player's finished Cricket matches, oldest first, with their best MPR and most marks in a visit
+  function cricketEntriesFor(matches, playerId) {
+    var out = [];
+    matches.forEach(function (m) {
+      if (m.status !== 'finished' || m.game !== 'cricket' || m.playerIds.indexOf(playerId) < 0) return;
+      var sum = summaryOf(m), s = sum && playerSummary(sum, playerId);
+      if (s) out.push({ matchId: m.id, date: sum.finishedAt, s: s, match: m, summary: sum, game: 'cricket' });
+    });
+    return out.sort(function (a, b) { return a.date - b.date; });
+  }
+  function cricketRecords(entries) {
+    var r = { bestMpr: null, mostMarks: null };
+    entries.forEach(function (e) {
+      if (e.s.mpr !== null && (!r.bestMpr || e.s.mpr > r.bestMpr.value)) r.bestMpr = { value: e.s.mpr, date: e.date, matchId: e.matchId };
+      if (e.s.mostMarks && (!r.mostMarks || e.s.mostMarks > r.mostMarks.value)) r.mostMarks = { value: e.s.mostMarks, date: e.date, matchId: e.matchId };
+    });
+    return r;
+  }
   function playerSummary(summary, playerId) {
     return summary && summary.players.filter(function (p) { return p.playerId === playerId; })[0] || null;
   }
@@ -47,7 +85,7 @@ var Stats = (function () {
   }
   // Only X01 matches have X01 summaries; drill attempts (spec 004) share the store but keep their own
   var isX01 = function (m) { return (m.game || 'x01') === 'x01'; };
-  function isStale(match) { return isX01(match) && match.status === 'finished' && !(match.summary && match.summary.v === VERSION); }
+  function isStale(match) { return (isX01(match) || match.game === 'cricket') && match.status === 'finished' && !(match.summary && match.summary.v === VERSION); }
   // One player's finished X01 matches as record entries, oldest first
   function entriesFor(matches, playerId) {
     var out = [];
@@ -170,7 +208,7 @@ var Stats = (function () {
 
   return {
     VERSION: VERSION, TARGETS: TARGETS, bandOf: bandOf,
-    summarize: summarize, playerSummary: playerSummary, summaryOf: summaryOf, isStale: isStale, entriesFor: entriesFor, aggregate: aggregate,
+    summarize: summarize, cricketEntriesFor: cricketEntriesFor, cricketRecords: cricketRecords, playerSummary: playerSummary, summaryOf: summaryOf, isStale: isStale, entriesFor: entriesFor, aggregate: aggregate,
     computeRecords: computeRecords, isNewRecord: isNewRecord, rolling: rolling,
     doublesBreakdown: doublesBreakdown, toCSV: toCSV, dartText: dartText,
   };

@@ -300,7 +300,7 @@ var Darts = (function () {
       } else if (m.type === 'advice') {
         // Spec 003 (T012): skill-aware checkout model for one spread and rule, in slices with progress.
         // A newer advice request cancels this one.
-        if (typeof SkillCheckout === 'undefined') importScripts('js/x01.js', 'js/checkout.js', 'js/skill-checkout.js');
+        if (typeof SkillCheckout === 'undefined') importScripts('js/formats.js', 'js/x01.js', 'js/checkout.js', 'js/skill-checkout.js');
         var ajob = ++adviceJob, t0 = Date.now();
         var prefer = function (s, d) { var r = Checkout.route(m.rule, s, d); return r ? Checkout.code(r[0]) : null; };
         var b = SkillCheckout.builder(SkillCheckout.round(m.S).S, m.rule, { prefer: prefer });

@@ -1,7 +1,7 @@
 # 002: Cricket, plan
 
 **Spec:** [spec.md](spec.md), Accepted 2026-12-27
-**Status:** Planned
+**Status:** Implemented 2026-12-28 (iPhone check pending)
 **Shipping order:** 6 of 7, after 006
 **Builds on:**
 - `x01.js` match formats (legs, sets, starter rotation), event sourcing via `replayEvents`;
@@ -85,3 +85,12 @@ Undo is "pop and replay", as in 001.
 |---|---|
 | Moving formats out of `x01.js` breaks X01 | All 001 tests run unchanged after the move (T001) |
 | 4-player Cricket board is too wide at 375 px | Target column narrows to 36 px; player columns show initials plus points; tested at 375 × 667 |
+
+## Deviations (2026-12-28)
+
+- **Formats API.** `js/formats.js` has `normalize`, `init`, `starter(st)` and `endLeg(st, leg, result)`, which returns whether another leg follows. The game starts that leg itself, since each game's leg holds different things. A drawn or abandoned leg now moves `legInSet` on, so the first thrower also rotates in sets format (in 001 an abandoned leg kept the same starter in sets).
+- **A drawn single-leg match** plays another leg: a draw counts for nobody, and the match needs a winner.
+- **Solo Cricket** works as practice: with no opponent, no points are ever scored, and the leg ends when all seven are closed.
+- **Miss key.** The reduced keypad's Miss is labelled "Miss / other": any number outside 15–20 is entered there (AS-6). Tapping a target on the board enters a single of it.
+- **Stats.** The Overview gets an X01 / Cricket switch once the player has a Cricket match: MPR over the last 10 matches, marks, matches won, an MPR trend with the same rolling window, and records for best MPR and most marks in a visit (the latter is extra). History lists Cricket matches with their MPR, and the match detail shows each leg's visits. The Dartbot filter applies to X01 only, since bots don't play Cricket. CSV export stays X01 only; the JSON backup carries Cricket matches.
+- **Round limit decided by marks** uses the leg's uncapped marks, the same count as MPR.

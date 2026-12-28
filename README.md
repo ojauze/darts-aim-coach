@@ -18,6 +18,8 @@ The **Stats** tab shows each player's averages, first 9, checkout percentage and
 
 The **Train** tab has six solo drills, each with one score to beat: Around the clock (any segment, doubles or trebles, optional skip-ahead), Bob's 27, 121 checkout, doubles practice (one double or random), target practice (tap where darts land to see which way you miss) and Scoring 99. The target is named in large type and lit up on the board, Undo works, a drill in progress survives closing the app, and the finish screen shows your best and a chart of your last 20 attempts. Finished drills appear in the Stats history.
 
+Choose **Cricket** in match setup to play 15–20 and the bull for one to four players, with points or without (first to close everything wins), and an optional limit of 15, 20 or 25 rounds (then most points wins, then most marks). Marks are drawn as /, X and Ⓧ on a chalk-style board, closed numbers are struck through, and each dart is entered on a keypad of 15–20, 25, Bull and Miss (or tap a number on the board for a single). Legs and sets work as in X01. The Stats tab shows marks per round (MPR) over time, best MPR and most marks in a visit, and lists Cricket matches in the history.
+
 In match setup, **Add Dartbot…** adds a computer opponent. Pick its level as a 3-dart average from 20 to 110, and an oval spread (wider up and down, like most players) or a round one, or let it copy a player's own level from their aim-coach spread or their recent average. The bot aims at real targets (T20, then the standard checkout route) and each dart lands where a player with that spread would put it, so its scores, busts and missed doubles vary from visit to visit. Its darts appear on the board one at a time (all at once with Fast in the Match menu, or when the device asks for reduced motion). Undo takes back your last entry together with the bot visit after it, and the bot then throws the same darts again. A leg that reaches 60 visits is abandoned with no winner and left out of stats.
 
 During a match, a line above the keypad shows the standard checkout route for the player throwing (`Out T20 · T19 · D12`), updated after every dart, or what to aim at when the darts left can't finish. Once a player has a spread (10 darts in the aim coach, or set by hand in the Match menu), they can switch on skill-aware checkouts: the line then shows the aim that gives the best chance of finishing this visit for their accuracy, with that chance (`Aim T19 · 14% this visit · then D12`), and above 170 the set-up aim that leaves them fewest visits to finish. A "Standard" button shows the usual route beside it. The **Train** tab also lists the route for every score from 170 down, under double-, master- or straight-out. Routes are generated from ranking rules (fewest darts, no bull unless it saves a dart, singles before trebles to set up, preferred doubles D20, D16, D12, D8, D18, D10), and a test compares them with a published chart.
@@ -50,12 +52,15 @@ On Android, Chrome offers **Install app** from its menu.
 | `js/skill-checkout.js` | Checkout advice for the player's spread: chance of finishing this visit, expected visits, best aims (no screen code; runs in the worker) |
 | `js/advice.js` | Builds, caches and hands out the skill-aware checkout models for the game screen |
 | `bench.html` | Timing page for the skill-aware advice, to run on a phone |
+| `js/formats.js` | Match formats shared by X01 and Cricket: legs, sets, who throws first |
+| `js/cricket.js` | Cricket rules: marks, points, wins, round limit, MPR (no screen code) |
+| `js/cricket-ui.js` | Cricket game screen: the marks board, keypad, leg and match overlays |
 | `js/bot.js` | Dartbot: spread, aiming policy, where each dart lands, leg simulation (no screen code) |
 | `js/bot-levels.js` | The spread for each Dartbot level, written by `tools/calibrate-bot.js` |
 | `tools/calibrate-bot.js` | Calibrates the Dartbot levels by simulating legs (Node only, not shipped) |
 | `js/drills.js` | Training drill rules: Around the clock, Bob's 27, 121 checkout, doubles, target practice, Scoring 99 (no screen code) |
 | `js/train-ui.js` | Train tab: drill picker, setup, drill screen, finish screen, and the checkout reference table |
-| `tests/` | Node tests for the aim engine, the X01 rules, checkout routes, the stats maths and storage; `tests/fixtures/` holds the published checkout chart the routes are compared with |
+| `tests/` | Node tests for the aim engine, the X01 and Cricket rules, checkout routes, the stats maths and storage; `tests/fixtures/` holds the published checkout chart the routes are compared with |
 | `specs/` | Specs, plans and tasks (spec-driven development) |
 | `sw.js` | Offline cache (service worker) |
 | `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png` | Home-screen install |
@@ -66,7 +71,7 @@ Saved data lives on the device in IndexedDB (database `aim-coach`). Data saved b
 
 ## Updating
 
-Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js` (currently `aim-coach-v10`) to a new name.
+Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js` (currently `aim-coach-v11`) to a new name.
 
 ## Checks
 

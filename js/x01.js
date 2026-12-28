@@ -6,6 +6,7 @@
 //          { t: 'visit', total, dartsUsed?, dartsAtDouble?, ts }            visit-total entry
 var X01 = (function () {
   'use strict';
+  var F = typeof Formats !== 'undefined' ? Formats : require('./formats.js');
   var RULES = ['double', 'master', 'straight'];
   var START_SCORES = [101, 201, 301, 501, 701, 1001];
 
@@ -63,14 +64,11 @@ var X01 = (function () {
   // ---------- Settings and match ----------
   function normalizeSettings(s) {
     s = s || {};
-    var f = s.format || {};
-    var type = f.type === 'legs' || f.type === 'sets' ? f.type : 'leg';
-    var clamp = function (v, lo, hi, dflt) { v = Math.round(+v); return v >= lo && v <= hi ? v : dflt; };
     return {
       startScore: START_SCORES.indexOf(+s.startScore) >= 0 ? +s.startScore : 501,
       checkIn: s.checkIn === 'double' ? 'double' : 'straight',
       checkOut: RULES.indexOf(s.checkOut) >= 0 ? s.checkOut : 'double',
-      format: { type: type, legs: type === 'leg' ? 1 : clamp(f.legs, 1, 11, 3), sets: type === 'sets' ? clamp(f.sets, 1, 11, 3) : 1 },
+      format: F.normalize(s.format),
     };
   }
   function newMatch(o) {
@@ -101,20 +99,18 @@ var X01 = (function () {
 
   function init(match) {
     var s = match.settings, n = match.playerIds.length;
-    var st = {
-      settings: s, n: n, rule: s.checkOut, legs: [], setIdx: 0, legInSet: 0,
-      legsWon: zeros(n), setsWon: zeros(n), legsWonTotal: zeros(n),
-      finished: false, winner: null, last: null,
+    var st = F.init({
+      settings: s, rule: s.checkOut,
       players: match.playerIds.map(function () {
         return { points: 0, darts: 0, visits: 0, avg: 0, first9Points: 0, first9Darts: 0, first9: 0, highest: 0, checkouts: 0, dartsAtDouble: 0, checkoutPct: null, highestFinish: 0, bestLeg: null };
       }),
-    };
+    }, n);
     startLeg(st);
     return st;
   }
-  // FR-006: the first thrower rotates every leg, and in sets format every set too
+  // FR-006: the first thrower rotates (js/formats.js)
   function startLeg(st) {
-    var n = st.n, starter = st.settings.format.type === 'sets' ? (st.setIdx + st.legInSet) % n : st.legs.length % n;
+    var n = st.n, starter = F.starter(st);
     st.legs.push({
       index: st.legs.length, set: st.setIdx, legInSet: st.legInSet, starter: starter, turn: starter,
       remaining: new Array(n).fill(st.settings.startScore), checkedIn: new Array(n).fill(st.settings.checkIn !== 'double'),
@@ -155,23 +151,11 @@ var X01 = (function () {
       ps.avg = ps.darts ? 3 * ps.points / ps.darts : 0;
       ps.checkoutPct = ps.dartsAtDouble ? ps.checkouts / ps.dartsAtDouble : null;
     });
-    st.last = { leg: leg.index, abandoned: true };
-    startLeg(st);
+    if (F.endLeg(st, leg, { abandoned: true })) startLeg(st);
   }
   function legWon(st, leg, p) {
-    var f = st.settings.format;
-    leg.winner = p; st.legsWon[p]++; st.legsWonTotal[p]++;
-    st.last = { leg: leg.index, legWinner: p };
-    var matchOver = false;
-    if (st.legsWon[p] >= f.legs) {
-      if (f.type === 'sets') {
-        st.setsWon[p]++; st.last.setWinner = p;
-        if (st.setsWon[p] >= f.sets) matchOver = true;
-        else { st.setIdx++; st.legInSet = 0; st.legsWon = zeros(st.n); }
-      } else matchOver = true;
-    } else st.legInSet++;
-    if (matchOver) { st.finished = true; st.winner = p; st.last.matchWinner = p; }
-    else startLeg(st);
+    leg.winner = p;
+    if (F.endLeg(st, leg, { winner: p })) startLeg(st);
   }
 
   function stepDart(st, leg, d) {

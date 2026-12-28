@@ -5,6 +5,7 @@ const MAX_SEATS = 4;
 const OUT_LABEL = { double: 'double-out', master: 'master-out', straight: 'straight-out' };
 const P = {
   ready: false, players: [], seats: [], settings: X01.normalizeSettings({}),
+  game: 'x01', cricket: Cricket.normalizeSettings({}), // spec 002: the game picked in setup, and Cricket's options
   match: null, st: null, mode: 'total',
   skill: {}, showStd: false, // spec 003: each player's spread for checkout advice; standard route revealed
 };
@@ -48,8 +49,12 @@ function stepper(label, value, lo, hi, key) {
     <button type="button" data-step="${key}" data-d="1" aria-label="More ${label}" ${value >= hi ? 'disabled' : ''}>+</button></span>`;
 }
 function renderSetup() {
-  const s = P.settings, f = s.format;
+  const s = P.settings, f = s.format, cr = P.game === 'cricket';
   $('pLoading').hidden = P.ready;
+  seg($('oGame'), [['x01', 'X01'], ['cricket', 'Cricket']], P.game, v => { P.game = v; $('pMsg').textContent = ''; renderSetup(); });
+  $('optStart').hidden = cr; $('optInOut').hidden = cr; $('optCricket').hidden = !cr;
+  seg($('oVar'), [['points', 'Points'], ['nopoints', 'No points']], P.cricket.variant, v => { P.cricket.variant = v; renderSetup(); });
+  seg($('oLimit'), Cricket.LIMITS.map(v => [v, v ? v : 'None']), P.cricket.roundLimit, v => { P.cricket.roundLimit = +v; renderSetup(); });
   seg($('oStart'), X01.START_SCORES.map(v => [v, v]), s.startScore, v => { s.startScore = +v; renderSetup(); });
   seg($('oIn'), [['straight', 'Straight'], ['double', 'Double']], s.checkIn, v => { s.checkIn = v; renderSetup(); });
   seg($('oOut'), [['double', 'Double'], ['master', 'Master'], ['straight', 'Straight']], s.checkOut, v => { s.checkOut = v; renderSetup(); });
@@ -63,16 +68,17 @@ function renderSetup() {
   $('seats').innerHTML = P.seats.map((id, i) => `<li><span>${esc(nameOf(id))}${isBot(id) ? '<em class="bt">computer</em>' : ''}</span>
     <button type="button" data-up="${i}" aria-label="Move ${esc(nameOf(id))} up" ${i === 0 ? 'disabled' : ''}>↑</button>
     <button type="button" data-out="${i}" aria-label="Remove ${esc(nameOf(id))}">✕</button></li>`).join('');
-  const full = P.seats.length >= MAX_SEATS ? 'disabled' : '';
+  const full = P.seats.length >= MAX_SEATS ? 'disabled' : '', noBot = full || (cr ? 'disabled' : '');
   const bench = P.players.filter(p => !p.isBot && !P.seats.includes(p.id));
   const bots = P.players.filter(p => p.isBot && !P.seats.includes(p.id));
   $('bench').innerHTML = bench.map(p => `<button type="button" class="chip add" data-in="${p.id}" ${full}>${esc(p.name)}</button>`).join('') +
-    bots.map(p => `<button type="button" class="chip add bot" data-in="${p.id}" ${full}>${esc(p.name)}</button>`).join('') +
-    `<button type="button" class="chip addbot" id="addBot" ${full}>Add Dartbot…</button>` +
+    bots.map(p => `<button type="button" class="chip add bot" data-in="${p.id}" ${noBot}>${esc(p.name)}</button>`).join('') +
+    `<button type="button" class="chip addbot" id="addBot" ${noBot}>Add Dartbot…</button>` +
     (P.seats.length > 1 ? '<button type="button" class="chip" id="shuffle">Random order</button>' : '');
   $('pAdd').hidden = P.seats.length >= MAX_SEATS;
-  $('startMatch').disabled = !P.ready || !P.seats.length;
-  $('startMatch').textContent = P.seats.length ? `Start ${s.startScore}` : 'Pick at least one player';
+  const botSeated = cr && P.seats.some(isBot); // 002 plan: Dartbots play X01 only
+  $('startMatch').disabled = !P.ready || !P.seats.length || botSeated;
+  $('startMatch').textContent = !P.seats.length ? 'Pick at least one player' : botSeated ? 'Dartbots play X01 only' : cr ? 'Start Cricket' : `Start ${s.startScore}`;
 }
 $('oCount').addEventListener('click', e => {
   const b = e.target.closest('[data-step]'); if (!b || b.disabled) return;
@@ -114,13 +120,21 @@ $('startMatch').onclick = () => {
   if (!P.seats.length) return;
   startMatch(P.seats.slice());
 };
+function saveSetup() {
+  if (Store.mode) Store.meta.set('x01Setup', { settings: P.settings, seats: P.seats, game: P.game, cricket: P.cricket }).catch(() => {});
+}
 function startMatch(seats) {
   stopBot();
+  if (P.game === 'cricket') {
+    saveSetup();
+    CricketUI.start(Cricket.newMatch({ playerIds: seats, settings: Object.assign({}, P.cricket, { format: P.settings.format }) }));
+    return;
+  }
   P.match = X01.newMatch({ playerIds: seats, settings: P.settings });
   P.match.seed = Math.floor(Math.random() * 4294967296); // 006 FR-006: each match has its own seed for the bots
   P.settings = JSON.parse(JSON.stringify(P.match.settings));
   P.st = X01.replay(P.match);
-  if (Store.mode) Store.meta.set('x01Setup', { settings: P.settings, seats: P.seats }).catch(() => {});
+  saveSetup();
   saveMatch(); render(); loadSkills();
   live(`${pname(0)} to throw first.`);
 }
@@ -158,11 +172,12 @@ function shortInfo(st) {
   return `Set ${l.set + 1} · Leg ${l.legInSet + 1}`;
 }
 function render() {
-  const game = !!P.match && (P.match.status === 'in-progress' || $('endDlg').open);
-  $('pSetup').hidden = !!game; $('pGame').hidden = !game; $('gMenu').hidden = !game;
-  if (!game && onPlay()) $('title').textContent = 'Play';
-  if (game) renderGame(); else renderSetup();
+  const cr = CricketUI.active(), game = !cr && !!P.match && (P.match.status === 'in-progress' || $('endDlg').open);
+  $('pSetup').hidden = game || cr; $('pGame').hidden = !game; $('cGame').hidden = !cr; $('gMenu').hidden = !game && !cr;
+  if (!game && !cr && onPlay()) $('title').textContent = 'Play';
+  if (cr) CricketUI.render(); else if (game) renderGame(); else renderSetup();
 }
+CricketUI.init({ players: () => P.players, onLeave: msg => { render(); if (msg) $('pMsg').textContent = msg; } });
 function renderGame() {
   const st = P.st, l = leg(), s = P.match.settings, n = P.match.playerIds.length, sets = s.format.type === 'sets';
   $('title').textContent = shortInfo(st);
@@ -453,7 +468,7 @@ function renderMenu(confirming) {
     ? '<button class="ghost" data-menu="back">Keep playing</button><button class="ghost danger" data-menu="abandon" style="margin-left:auto">Abandon match</button>'
     : '<button class="ghost" data-menu="ask">Abandon match…</button><button class="primary" data-menu="close" style="margin-left:auto">Keep playing</button>';
 }
-$('gMenu').onclick = () => { renderMenu(false); menuDlg.showModal(); };
+$('gMenu').onclick = () => { if (CricketUI.active()) { CricketUI.menu(); return; } renderMenu(false); menuDlg.showModal(); };
 
 // T017: per-player skill-aware checkouts (FR-010). The switch shows once the player has a spread, from
 // 10+ darts in the aim coach or set by hand here.
@@ -634,7 +649,10 @@ async function init() {
   try {
     await loadPlayers();
     const setup = await Store.meta.get('x01Setup');
-    if (setup) { P.settings = X01.normalizeSettings(setup.settings); P.seats = (setup.seats || []).slice(0, MAX_SEATS); }
+    if (setup) {
+      P.settings = X01.normalizeSettings(setup.settings); P.seats = (setup.seats || []).slice(0, MAX_SEATS);
+      P.game = setup.game === 'cricket' ? 'cricket' : 'x01'; P.cricket = Cricket.normalizeSettings(setup.cricket);
+    }
     if (!P.seats.length) { const me = await Store.currentPlayer(); if (me) P.seats = [me]; }
     P.botFast = !!(await Store.meta.get('botFast'));
     const mode = await Store.meta.get('x01Entry');
@@ -642,13 +660,13 @@ async function init() {
     const id = await Store.meta.get('currentMatchId');
     const m = id && await Store.get('matches', id);
     if (m && m.status === 'in-progress') {
-      try { P.st = X01.replay(m); P.match = m; loadSkills(); }
+      try { if (m.game === 'cricket') CricketUI.resume(m); else { P.st = X01.replay(m); P.match = m; loadSkills(); } }
       catch (e) { console.error(e); $('pResumeErr').hidden = false; $('pResumeErr').textContent = 'The last match could not be reopened: its saved entries are damaged.'; }
     }
   } catch (e) { console.error('Play failed to load', e); }
   P.ready = true;
   // A match in progress opens on launch, when no other screen was asked for
-  if (P.match && !location.hash) { history.replaceState(null, '', '#play'); Router.route(); }
+  if ((P.match || CricketUI.active()) && !location.hash) { history.replaceState(null, '', '#play'); Router.route(); }
   else if (onPlay()) render();
 }
 Router.on('play', () => render());

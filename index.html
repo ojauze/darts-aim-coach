@@ -136,6 +136,29 @@ textarea{width:100%;min-height:90px;font:15px/1.4 ui-monospace,Menlo,monospace;b
 .seats li .bt{font-size:12px;color:var(--mute);font-weight:500;margin-left:6px}
 .pcard .vd i.aim{font-style:normal}
 #bpad.botturn .drow #gMiss{visibility:hidden}
+/* Cricket board (spec 002 FR-008): marks as / X Ⓧ glyphs with words for screen readers */
+.cgame{gap:6px}
+.cboard{display:grid;gap:2px;border-radius:14px;overflow:hidden;background:var(--line);border:2px solid var(--line);margin-bottom:auto}
+.cboard .cr{display:contents}
+.cboard .cr > *{background:var(--card);display:grid;place-items:center;min-height:max(34px,min(5.2vh,48px))}
+.cboard .ch{padding:4px 6px;align-content:center;justify-items:center;gap:0;min-width:0}
+.cboard .ch .cn{font-size:14px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cboard .ch b{font:800 30px/1 var(--disp);font-variant-numeric:tabular-nums}
+.cboard .ch small{font-size:11px;color:var(--mute);line-height:1.1}
+.cboard .ch.on{box-shadow:inset 0 0 0 3px var(--red)}
+.cboard .ch .tt{font-style:normal;font-size:11px;font-weight:600;color:#fff;background:var(--red);border-radius:6px;padding:0 5px;line-height:16px}
+.cboard .cm{font:700 28px/1 var(--body)}
+.cboard .cm.on{background:color-mix(in srgb,var(--red) 9%,var(--card))}
+.cboard .ct{font:800 22px/1 var(--disp);background:var(--key);color:var(--ink);display:grid;place-items:center;align-content:center;gap:0;border-radius:0}
+.cboard .ct small{font:600 10px/1 var(--body);color:var(--mute);letter-spacing:.02em}
+.cboard .cr.dead > *{opacity:.42}
+.cboard .cr.dead > .ct{opacity:.6;text-decoration:line-through}
+.cboard .rnd{font-size:12px;color:var(--mute);text-align:center;line-height:1.2;padding:2px}
+.cboard .rnd b{font:800 20px/1.1 var(--disp);color:var(--ink)}
+.cinfo .vd{display:flex;gap:4px}
+.cinfo .vd i{font:700 15px/1 var(--disp);font-style:normal;padding:4px 7px;border-radius:6px;background:var(--key)}
+.cinfo .vd i.e{opacity:.4}
+.pgame.cgame #cpad .k{min-height:max(44px,min(6.4vh,60px))}
 /* the game fills the screen: scores at the top, entry keys at the bottom near the thumb */
 #v-play.on{min-height:100%}
 .pgame{display:flex;flex-direction:column;gap:8px}
@@ -305,8 +328,13 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
   <section class="view play" id="v-play" aria-label="Play">
     <div class="panel psetup" id="pSetup">
       <p class="sub" id="pLoading">Loading…</p>
-      <div class="opt"><span class="lab" id="lStart">Start score</span><div class="seg" role="group" aria-labelledby="lStart" id="oStart"></div></div>
-      <div class="opt two">
+      <div class="opt"><span class="lab" id="lGame">Game</span><div class="seg" role="group" aria-labelledby="lGame" id="oGame"></div></div>
+      <div class="opt" id="optStart"><span class="lab" id="lStart">Start score</span><div class="seg" role="group" aria-labelledby="lStart" id="oStart"></div></div>
+      <div class="opt two" id="optCricket" hidden>
+        <div class="opt"><span class="lab" id="lVar">Scoring</span><div class="seg" role="group" aria-labelledby="lVar" id="oVar"></div></div>
+        <div class="opt"><span class="lab" id="lLimit">Round limit</span><div class="seg" role="group" aria-labelledby="lLimit" id="oLimit"></div></div>
+      </div>
+      <div class="opt two" id="optInOut">
         <div class="opt"><span class="lab" id="lIn">Check-in</span><div class="seg" role="group" aria-labelledby="lIn" id="oIn"></div></div>
         <div class="opt"><span class="lab" id="lOut">Checkout</span><div class="seg" role="group" aria-labelledby="lOut" id="oOut"></div></div>
       </div>
@@ -339,6 +367,13 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
         <button data-mode="board" aria-pressed="false">Board</button>
       </div>
       <p class="vh" id="gLive" aria-live="polite"></p>
+    </div>
+    <!-- Cricket (spec 002) -->
+    <div class="pgame cgame" id="cGame" hidden>
+      <div class="cboard" id="cBoard" role="table" aria-label="Cricket marks"></div>
+      <p class="coline cinfo" id="cInfo"></p>
+      <div class="keys" id="cpad"></div>
+      <p class="vh" id="cLive" aria-live="polite"></p>
     </div>
   </section>
   <section class="view trainv" id="v-train" aria-label="Train">
@@ -384,6 +419,9 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
         <button data-s="history" aria-pressed="false">History</button>
         <button data-s="doubles" aria-pressed="false">Doubles</button>
       </div>
+      <div class="seg sm" role="group" aria-label="Which game" id="sGame" hidden>
+        <button data-g="x01" aria-pressed="true">X01</button><button data-g="cricket" aria-pressed="false">Cricket</button>
+      </div>
       <button class="chip" id="sBots" aria-pressed="true" hidden>Include Dartbot games</button>
       <div class="empty" id="sEmpty" hidden>
         <p class="big">No finished matches yet</p>
@@ -404,6 +442,15 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
         </div>
         <div class="opt"><span class="lab">Records</span><table class="sumt recs" id="sRecords"></table></div>
         <div class="opt"><span class="lab">Big visits, all matches</span><div class="stats" id="sBands"></div></div>
+      </div>
+      <div class="panel" id="sCricket" hidden>
+        <div class="stats" id="scFigures"></div>
+        <div class="opt">
+          <div class="crow2"><span class="lab">Marks per round, per match</span><div class="seg sm" role="group" aria-label="Rolling average over" id="scWin"></div></div>
+          <svg class="tchart" id="scChart" role="img"></svg>
+          <p class="sub" id="scNote"></p>
+        </div>
+        <div class="opt"><span class="lab">Records</span><table class="sumt recs" id="scRecords"></table></div>
       </div>
       <div class="panel" id="sHistory" hidden>
         <ul class="slist hist" id="sList"></ul>
@@ -558,6 +605,19 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
   <div class="drow" id="endBtns"></div>
 </dialog>
 
+<dialog id="cEndDlg" aria-labelledby="ceTitle">
+  <h2 id="ceTitle"></h2>
+  <p class="sub" id="ceSub"></p>
+  <table class="sumt" id="ceTable"></table>
+  <div class="drow" id="ceBtns"></div>
+</dialog>
+
+<dialog id="cMenuDlg" aria-labelledby="cmTitle">
+  <h2 id="cmTitle">Match</h2>
+  <p class="sub" id="cmSub"></p>
+  <div class="drow" id="cmBtns"></div>
+</dialog>
+
 <dialog id="matchDlg" aria-labelledby="mdTitle">
   <h2 id="mdTitle"></h2>
   <p class="sub" id="mdSub"></p>
@@ -610,13 +670,16 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
 <script src="js/router.js"></script>
 <script src="js/aim-ui.js"></script>
 <!-- Play & Train load last: the aim coach keeps working if they fail (constitution §5) -->
+<script src="js/formats.js"></script>
 <script src="js/x01.js"></script>
+<script src="js/cricket.js"></script>
 <script src="js/checkout.js"></script>
 <script src="js/bot-levels.js"></script>
 <script src="js/bot.js"></script>
 <script src="js/skill-checkout.js"></script>
 <script src="js/advice.js"></script>
 <script src="js/stats.js"></script>
+<script src="js/cricket-ui.js"></script>
 <script src="js/play-ui.js"></script>
 <script src="js/stats-ui.js"></script>
 <script src="js/drills.js"></script>

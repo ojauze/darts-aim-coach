@@ -4,19 +4,21 @@ var Entry = (function () {
   const VIEW = window.Darts.VIEW;
 
   // Per-dart keypad: Single / Double / Treble, 1–20, 25, Bull, Miss, Undo.
-  function keypad(el, { onDart, onUndo }) {
-    const nums = Array.from({ length: 20 }, (_, i) => `<button class="k" data-n="${i + 1}">${i + 1}</button>`).join('');
+  // `numbers` limits the number keys (Cricket: 15–20, spec 002 T007); Miss then also stands for any other number.
+  function keypad(el, { onDart, onUndo, numbers }) {
+    const list = numbers || Array.from({ length: 20 }, (_, i) => i + 1);
+    const nums = list.map(n => `<button class="k" data-n="${n}">${n}</button>`).join('');
     el.innerHTML =
       `<div class="row mult" role="group" aria-label="Ring">
         <button class="k" data-m="1" aria-pressed="true">Single</button>
         <button class="k" data-m="2" aria-pressed="false">Double</button>
         <button class="k" data-m="3" aria-pressed="false">Treble</button>
       </div>
-      <div class="row">${nums}</div>
+      <div class="row${numbers ? ' few' : ''}" style="${numbers ? `grid-template-columns:repeat(${list.length},minmax(0,1fr))` : ''}">${nums}</div>
       <div class="row tail">
         <button class="k" data-k="25">25</button>
         <button class="k word" data-k="bull">Bull</button>
-        <button class="k word" data-k="miss">Miss</button>
+        <button class="k word" data-k="miss"${numbers ? ' aria-label="Miss or another number"' : ''}>${numbers ? 'Miss / other' : 'Miss'}</button>
         <button class="k word" data-k="undo">Undo</button>
       </div>`;
     let mult = 1;

@@ -4,7 +4,7 @@
 const PAGE = 50, MAX_POINTS = 200;
 const S = {
   ready: false, players: [], matches: [], sessions: [], pid: null,
-  screen: 'overview', win: 5, bots: true, shown: PAGE, open: null,
+  screen: 'overview', win: 5, bots: true, shown: PAGE, open: null, game: 'x01', // game: spec 002, the overview's game
 };
 const nameOf = id => { const p = S.players.find(p => p.id === id); return p ? p.name : 'Deleted player'; };
 const isBotMatch = m => m.playerIds.some(id => { const p = S.players.find(p => p.id === id); return p && p.isBot; });
@@ -58,6 +58,7 @@ function myEntries() {
   const ms = S.bots ? S.matches : S.matches.filter(m => !isBotMatch(m));
   return Stats.entriesFor(ms, S.pid);
 }
+const myCricket = () => Stats.cricketEntriesFor(S.matches, S.pid);
 
 // ---------- Render ----------
 function render() {
@@ -69,14 +70,23 @@ function render() {
   document.querySelectorAll('#sTabs [data-s]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === S.screen)));
   $('sBots').hidden = S.screen === 'doubles' || !S.matches.some(m => m.status === 'finished' && isBotMatch(m));
   $('sBots').setAttribute('aria-pressed', String(S.bots));
-  const entries = myEntries(), none = !entries.length;
+  const entries = myEntries(), cricket = myCricket();
+  // Spec 002: the overview shows X01 or Cricket; the switch appears once the player has a Cricket match
+  $('sGame').hidden = S.screen !== 'overview' || !cricket.length;
+  if (!cricket.length) S.game = 'x01';
+  else if (!entries.length && S.game === 'x01' && !S.gamePicked) S.game = 'cricket';
+  document.querySelectorAll('#sGame [data-g]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.g === S.game)));
+  const cr = S.game === 'cricket', none = cr ? !cricket.length : !entries.length;
+  if (cr && S.screen === 'overview') $('sBots').hidden = true;
+  $('sCricket').hidden = !cr || S.screen !== 'overview' || none;
+  if (cr && S.screen === 'overview' && !none) renderCricket(cricket);
   $('sEmpty').hidden = !none || S.screen !== 'overview';
   $('sEmptySub').textContent = S.pid ? `Averages, checkout percentage, trends and records for ${nameOf(S.pid)} appear here after a finished match.` : 'Add a player in Play to start.';
-  $('sOverview').hidden = S.screen !== 'overview' || none;
+  $('sOverview').hidden = S.screen !== 'overview' || none || cr;
   $('sHistory').hidden = S.screen !== 'history';
   $('sDoubles').hidden = S.screen !== 'doubles';
-  if (S.screen === 'overview' && !none) renderOverview(entries);
-  if (S.screen === 'history') renderHistory(entries);
+  if (S.screen === 'overview' && !none && !cr) renderOverview(entries);
+  if (S.screen === 'history') renderHistory(entries.concat(cricket));
   if (S.screen === 'doubles') renderDoubles();
 }
 
@@ -97,6 +107,34 @@ function renderOverview(entries) {
     row('Best match average', r.bestAvg, r.bestAvg && r.bestAvg.value.toFixed(1)) + row('Most 180s in a match', r.most180s, r.most180s && r.most180s.value);
   $('sRecords').innerHTML = rows || '<tr><td>Records appear once you check out a leg.</td></tr>';
   drawTrends(entries);
+}
+
+// Spec 002 T010: Cricket overview: MPR over the last 10 matches, its trend, and records
+function renderCricket(entries) {
+  const tile = (v, label) => `<div><b>${v}</b><span>${label}</span></div>`;
+  const last = entries.slice(-10), sum = k => last.reduce((a, e) => a + e.s[k], 0);
+  const span = entries.length > 10 ? 'last 10 matches' : entries.length === 1 ? 'one match' : `${entries.length} matches`;
+  const multi = entries.filter(e => e.match.playerIds.length > 1), won = multi.filter(e => e.s.won).length;
+  const visits = sum('visits');
+  $('scFigures').innerHTML = tile(visits ? (sum('marks') / visits).toFixed(2) : '–', `MPR, ${span}`) +
+    tile(sum('marks'), `marks in ${plural(visits, 'visit')}`) +
+    tile(entries.length, multi.length ? `matches, won ${won} of ${multi.length}` : plural(entries.length, 'match').replace(/^\d+ /, ''));
+  const r = Stats.cricketRecords(entries), row = (label, rec, text) => rec ? `<tr><td>${label}</td><td><b>${text}</b></td><td>${when(rec.date)}</td></tr>` : '';
+  $('scRecords').innerHTML = row('Best MPR (match)', r.bestMpr, r.bestMpr && r.bestMpr.value.toFixed(2)) + row('Most marks in a visit', r.mostMarks, r.mostMarks && r.mostMarks.value) || '<tr><td>Records appear after a finished match.</td></tr>';
+  drawCricket(entries);
+}
+function drawCricket(entries) {
+  if ($('sCricket').hidden) return;
+  $('scWin').innerHTML = [5, 10, 20].map(w => `<button data-w="${w}" aria-pressed="${w === S.win}" aria-label="Rolling average over ${w} matches">${w}</button>`).join('');
+  const pts = entries.filter(e => e.s.mpr !== null).slice(-MAX_POINTS).map(e => ({ t: e.date, v: e.s.mpr }));
+  if (!pts.length) return;
+  const roll = Stats.rolling(pts.map(p => p.v), S.win).map((v, i) => ({ t: pts[i].t, v })), lastR = roll[roll.length - 1].v;
+  chart($('scChart'), 160, [
+    { points: pts, kind: 'dots', color: getComputedStyle(document.body).color },
+    { points: roll, kind: 'line', color: '#d8322b', label: `Last ${S.win}: ${lastR.toFixed(2)}` },
+  ], pts[0].t, pts[pts.length - 1].t, 4);
+  $('scChart').setAttribute('aria-label', `Marks per round over ${plural(pts.length, 'match')}. Rolling ${S.win}-match MPR now ${lastR.toFixed(2)}.`);
+  $('scNote').textContent = `Dots are single matches; the red line averages the last ${S.win}. Every mark counts, on closed numbers too.`;
 }
 
 // ---------- Trend charts (T012, FR-020, FR-023) ----------
@@ -167,6 +205,7 @@ function drawTrends(entries) {
 function resultText(m, sum, pid) {
   const n = m.playerIds.length, me = Stats.playerSummary(sum, pid), f = m.settings.format;
   if (n === 1) return f.type === 'leg' ? `${plural(me.darts, 'dart')}` : plural(sum.legs, 'leg');
+  if (!sum.winnerId) return 'Not finished';
   const won = sum.winnerId === pid;
   if (f.type === 'leg') return won ? 'Won' : 'Lost';
   const k = f.type === 'sets' ? 'setsWon' : 'legsWon';
@@ -190,7 +229,10 @@ function drillRow(e) {
 }
 function renderHistory(entries) {
   const list = entries.concat(drillEntries()).sort((a, b) => b.date - a.date), page = list.slice(0, S.shown);
-  $('sList').innerHTML = page.length ? page.map(e => e.drill ? drillRow(e) : `<li><button data-m="${e.matchId}">
+  const cricketRow = e => `<li><button data-m="${e.matchId}">
+      <span class="grow"><b>Cricket ${esc(opponents(e.match, S.pid))}</b><small>${when(e.date, true)} · ${e.match.playerIds.length > 1 ? resultText(e.match, e.summary, S.pid) : plural(e.s.visits, 'visit')}</small></span>
+      <span class="hv">${e.s.mpr === null ? '–' : e.s.mpr.toFixed(2)}<small>MPR</small></span></button></li>`;
+  $('sList').innerHTML = page.length ? page.map(e => e.drill ? drillRow(e) : e.game === 'cricket' ? cricketRow(e) : `<li><button data-m="${e.matchId}">
       <span class="grow"><b>${e.startScore} ${esc(opponents(e.match, S.pid))}</b><small>${when(e.date, true)} · ${resultText(e.match, e.summary, S.pid)}</small></span>
       <span class="hv">${f1(e.s.avg3)}<small>avg</small></span></button></li>`).join('')
     : `<li class="sub">No finished matches or drills for ${esc(nameOf(S.pid))} yet.</li>`;
@@ -200,9 +242,10 @@ function renderHistory(entries) {
 const mdDlg = $('matchDlg');
 function openMatch(id, confirming) {
   const m = S.matches.find(x => x.id === id); if (!m) return;
+  S.open = id;
+  if (m.game === 'cricket') { openCricket(m, confirming); return; }
   const sum = Stats.summaryOf(m); let st;
   try { st = X01.replay(m); } catch (e) { st = null; }
-  S.open = id;
   const s = m.settings, OUT = { double: 'double-out', master: 'master-out', straight: 'straight-out' };
   $('mdTitle').textContent = `${s.startScore} ${opponents(m, S.pid)}`;
   const fmtTxt = s.format.type === 'leg' ? 'single leg' : s.format.type === 'legs' ? `first to ${s.format.legs} legs` : `first to ${s.format.sets} sets of ${s.format.legs} legs`;
@@ -215,6 +258,25 @@ function openMatch(id, confirming) {
     const rows = l.visits.map(v => `<tr><td>${esc(nameOf(m.playerIds[v.playerIdx]))}</td><td>${v.darts ? v.darts.map(Stats.dartText).join(' ') : ''}</td><td>${v.bust ? '<span class="bust">bust</span>' : `<b>${v.total}</b>`}</td><td>${v.startScore - v.total}</td></tr>`).join('');
     return `<details${k === all.length - 1 ? ' open' : ''}><summary>${head}</summary><table class="sumt"><tr><th>Player</th><th>Darts</th><th>Scored</th><th>Left</th></tr>${rows}</table></details>`;
   }).join('');
+  mdButtons(confirming);
+}
+// Spec 002: a Cricket match: MPR, marks and points per player, then each leg's visits
+function openCricket(m, confirming) {
+  const sum = Stats.summaryOf(m), s = m.settings, f = s.format, nopts = s.variant === 'nopoints'; let st;
+  try { st = Cricket.replay(m); } catch (e) { st = null; }
+  $('mdTitle').textContent = `Cricket ${opponents(m, S.pid)}`;
+  const fmtTxt = f.type === 'leg' ? 'single leg' : f.type === 'legs' ? `first to ${f.legs} legs` : `first to ${f.sets} sets of ${f.legs} legs`;
+  $('mdSub').textContent = `${when(m.createdAt, true)} · ${nopts ? 'no points' : 'points'}${s.roundLimit ? `, ${s.roundLimit}-round limit` : ''}, ${fmtTxt}` + (sum && sum.winnerId && m.playerIds.length > 1 ? ` · ${nameOf(sum.winnerId)} won` : '');
+  $('mdTable').innerHTML = sum ? `<tr><th>Player</th><th>MPR</th><th>Marks</th>${nopts ? '' : '<th>Points</th>'}<th>Best visit</th></tr>` +
+    sum.players.map(p => `<tr><td>${esc(nameOf(p.playerId))}</td><td><b>${p.mpr === null ? '–' : p.mpr.toFixed(2)}</b></td><td>${p.marks}</td>${nopts ? '' : `<td>${p.points}</td>`}<td>${p.mostMarks}</td></tr>`).join('') : '';
+  $('mdLegs').innerHTML = !st ? '<p class="sub">This match\'s saved entries are damaged, so its legs cannot be shown.</p>' : st.legs.filter(l => l.visits.length).map((l, k, all) => {
+    const head = l.winner !== null ? `Leg ${l.index + 1} · ${m.playerIds.length > 1 ? esc(nameOf(m.playerIds[l.winner])) + ' in ' : ''}${plural(Math.ceil(l.visits.length / m.playerIds.length), 'round')}` : l.draw ? `Leg ${l.index + 1} · drawn` : `Leg ${l.index + 1} · not finished`;
+    const rows = l.visits.map(v => `<tr><td>${esc(nameOf(m.playerIds[v.playerIdx]))}</td><td>${v.darts.map(Stats.dartText).join(' ')}</td><td><b>${v.marks}</b></td>${nopts ? '' : `<td>${v.points || ''}</td>`}</tr>`).join('');
+    return `<details${k === all.length - 1 ? ' open' : ''}><summary>${head}</summary><table class="sumt"><tr><th>Player</th><th>Darts</th><th>Marks</th>${nopts ? '' : '<th>Points</th>'}</tr>${rows}</table></details>`;
+  }).join('');
+  mdButtons(confirming);
+}
+function mdButtons(confirming) {
   $('mdBtns').innerHTML = confirming
     ? '<p class="confirm">Delete this match? It can\'t be recovered.</p><button class="ghost" data-md="back">Keep it</button><button class="ghost danger" data-md="del" style="margin-left:auto">Delete match</button>'
     : '<button class="ghost" data-md="ask">Delete…</button><button class="primary" data-md="close" style="margin-left:auto">Close</button>';
@@ -305,7 +367,7 @@ $('sDoImport').onclick = async () => {
       if (m.status === 'abandoned') { skipped.bad++; return; }
       ops.push({ store: 'matches', put: m }); n.matches++; return;
     }
-    try { X01.replay(m); } catch (e) { skipped.bad++; return; }
+    try { (m.game === 'cricket' ? Cricket : X01).replay(m); } catch (e) { skipped.bad++; return; }
     delete m.summary; ops.push({ store: 'matches', put: m }); n.matches++;
   });
   (d.sessions || []).forEach(s => { if (s && typeof s.id === 'string' && Array.isArray(s.throws) && !have.sessions.has(s.id)) { ops.push({ store: 'sessions', put: s }); n.sessions++; } });
@@ -339,6 +401,12 @@ $('sDelForm').onsubmit = async e => {
 $('sTabs').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; S.screen = b.dataset.s; $('sMsg').textContent = ''; render(); };
 $('sPlayers').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; S.pid = b.dataset.p; S.shown = PAGE; render(); };
 $('sBots').onclick = () => { S.bots = !S.bots; render(); };
+$('sGame').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; S.game = b.dataset.g; S.gamePicked = true; render(); };
+$('scWin').onclick = e => {
+  const b = e.target.closest('[data-w]'); if (!b) return;
+  S.win = +b.dataset.w; Store.meta.set('statsWindow', S.win).catch(() => {});
+  drawCricket(myCricket());
+};
 $('sWin').onclick = e => {
   const b = e.target.closest('[data-w]'); if (!b) return;
   S.win = +b.dataset.w; Store.meta.set('statsWindow', S.win).catch(() => {});
