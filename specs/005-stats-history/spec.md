@@ -1,6 +1,6 @@
 # 005: Stats and history
 
-**Status:** Implemented, 2026-12-28: [plan](plan.md), [tasks](tasks.md). Deployed and checked on a real iPhone 2026-12-28. Data protection (FR-042, FR-043) added 2026-12-28, iPhone check pending.
+**Status:** Implemented, 2026-12-28: [plan](plan.md), [tasks](tasks.md). Deployed and checked on a real iPhone 2026-12-28. Data protection (FR-042, FR-043) added 2026-12-28, checked on iPhone.
 **Feature set:** Play & Train
 **Priority:** P1
 **Depends on:** 001 (match data and definitions). Also takes data from 002 and 004.

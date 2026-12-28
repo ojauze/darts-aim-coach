@@ -38,4 +38,4 @@ From [plan.md](plan.md). **[P]** marks tasks that can run in parallel within the
 - [x] **T022** Ask for persistent storage on start (`navigator.storage.persist()`); show the result in "Your data" (FR-042).
 - [x] **T023** Keep `meta.lastBackup` when a full backup is copied or shown; reminder with "Back up now" and "Not now" (7 days, `meta.backupSnooze`) (FR-043, AS-7).
 - [x] **T024** Tests for the reminder rule; browser check; cache bump. *`Stats.backupDue` test (AS-7); checked in the browser at 375 × 667; cache `aim-coach-v14`. The desktop preview browser refused persistent storage, so "Your data" showed the warning there.*
-- [ ] **T025** On iPhone: check "Your data" says the storage is kept, and that the reminder appears and goes.
+- [x] **T025** On iPhone: check "Your data" says the storage is kept, and that the reminder appears and goes. *Checked on the owner's iPhone 2026-12-28 (commit 6515c25): Safari keeps the storage; the reminder appeared and went after a backup.*
