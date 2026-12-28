@@ -1,6 +1,6 @@
 # 001: X01 match scoring
 
-**Status:** Implemented, 2026-12-27: [plan](plan.md), [tasks](tasks.md). Real-iPhone check (T028) pending.
+**Status:** Implemented, 2026-12-27: [plan](plan.md), [tasks](tasks.md). Deployed and checked on a real iPhone 2026-12-28.
 **Feature set:** Play & Train
 **Priority:** P1
 **Depends on:** shared board and throw entry (from 000)

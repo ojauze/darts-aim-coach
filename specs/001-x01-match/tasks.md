@@ -42,4 +42,4 @@ From [plan.md](plan.md). Legend:
 ## Phase 3: integration
 - [x] **T026** Service worker: add the new files to `SHELL`; `CACHE` = `aim-coach-v2`. Done early, with the file split, so an installed app keeps working offline; bumped to `aim-coach-v3` with `js/router.js`, then `aim-coach-v4` with `js/x01.js` and `js/play-ui.js`.
 - [x] **T027** Update `README.md` (files table, how to run tests) and set this spec to **Implemented** in `specs/README.md`. Done.
-- [ ] **T028** Deploy to GitHub Pages; on a real iPhone, play one 501 leg in each entry mode and check resume after closing the app.
+- [x] **T028** Deploy to GitHub Pages; on a real iPhone, play one 501 leg in each entry mode and check resume after closing the app. Deployed 2026-12-27 (commit 652fc54); checked on the owner's iPhone 2026-12-28.

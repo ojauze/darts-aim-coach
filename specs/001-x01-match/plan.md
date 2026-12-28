@@ -1,7 +1,7 @@
 # 001: X01 match scoring, plan
 
 **Spec:** [spec.md](spec.md), Accepted 2026-12-27
-**Status:** Implemented 2026-12-27; deviations noted in [tasks.md](tasks.md)
+**Status:** Implemented 2026-12-27, checked on a real iPhone 2026-12-28; deviations noted in [tasks.md](tasks.md)
 **Shipping order:** 1 of 7
 
 001 is the first Play & Train feature, so this plan also lays the **shared groundwork** that every later plan builds on. That groundwork is Phase 0 below.

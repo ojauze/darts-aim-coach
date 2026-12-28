@@ -34,7 +34,7 @@ A spec moves through these statuses: **Draft → Accepted → Planned → Implem
 ### Play & Train (new feature set)
 | # | Feature | Priority | Status |
 |---|---|---|---|
-| [001](001-x01-match/spec.md) | X01 match scoring (501, 301…), players, legs and sets | P1 | Implemented (real-iPhone check pending) |
+| [001](001-x01-match/spec.md) | X01 match scoring (501, 301…), players, legs and sets | P1 | Implemented (deployed and checked on iPhone) |
 | [002](002-cricket/spec.md) | Cricket | P3 | Planned |
 | [003](003-checkout-advisor/spec.md) | Checkout advisor | P2 | Planned |
 | [004](004-training-drills/spec.md) | Training drills | P2 | Planned |
