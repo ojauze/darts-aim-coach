@@ -136,6 +136,10 @@ textarea{width:100%;min-height:90px;font:15px/1.4 ui-monospace,Menlo,monospace;b
 .ghost.sm{min-height:40px;padding:0 12px}
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .cards.solo{grid-template-columns:minmax(0,1fr)}
+.coline{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:2px 8px;min-height:30px;margin:0;font-size:15px;color:var(--mute)}
+.coline b{font:800 26px/1.1 var(--disp);color:var(--ink);letter-spacing:.02em}
+.coline i{font-style:normal}
+.coline.empty{visibility:hidden}
 .pcard{border:2px solid var(--line);border-radius:14px;background:var(--card);padding:6px 12px 8px;display:grid;gap:2px;align-content:start}
 .pcard.on{border-color:var(--red)}
 .pcard .nm{display:flex;align-items:center;gap:6px;font-size:15px;min-height:22px}
@@ -186,6 +190,12 @@ textarea{width:100%;min-height:90px;font:15px/1.4 ui-monospace,Menlo,monospace;b
 #endBtns button{flex:1 1 0;padding:0 10px}
 .danger{background:var(--red);color:#fff;border-color:var(--red)}
 /* Stats (spec 005) */
+.view.trainv.on{grid-template-columns:minmax(0,640px);justify-content:center}
+.cot td:first-child{width:3.2em}
+.cot td b{font:800 22px/1 var(--disp)}
+.cot td.r{text-align:left;font-weight:600;font-size:16px;letter-spacing:.01em}
+.cot tr.no td{color:var(--mute)}
+.cot tr.no td.r{font-weight:400}
 .view.statsv.on{grid-template-columns:minmax(0,640px);justify-content:center}
 #sBots{justify-self:start}
 #sTabs{position:sticky;top:0;z-index:1;box-shadow:0 0 0 6px var(--bg)}
@@ -269,7 +279,7 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
     </div>
     <div class="pgame" id="pGame" hidden>
       <div class="cards" id="cards"></div>
-      <p class="sub" id="checkout" hidden></p>
+      <p class="coline empty" id="checkout" aria-live="polite"></p>
       <div id="vpad"></div>
       <div class="keys" id="dpad" hidden></div>
       <div id="bpad" hidden>
@@ -284,11 +294,16 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
       <p class="vh" id="gLive" aria-live="polite"></p>
     </div>
   </section>
-  <section class="view soon" id="v-train" aria-label="Train">
+  <section class="view trainv" id="v-train" aria-label="Train">
     <div class="panel">
-      <p class="big">Training drills are coming</p>
-      <p class="sub">Around the clock, Bob's 27, 121 checkout, doubles practice and more, each with a score to beat and your best kept.</p>
-      <a class="ghost" href="#throw" style="display:inline-grid;place-items:center;text-decoration:none">Throw a session in the aim coach</a>
+      <p class="sub">Training drills are coming: Around the clock, Bob's 27, 121 and doubles practice, each with a score to beat.</p>
+      <div class="opt"><span class="lab" id="coLab">Checkout routes</span>
+        <div class="seg" role="group" aria-labelledby="coLab" id="coRule">
+          <button data-rule="double" aria-pressed="true">Double out</button><button data-rule="master" aria-pressed="false">Master out</button><button data-rule="straight" aria-pressed="false">Straight out</button>
+        </div>
+      </div>
+      <p class="sub" id="coNote"></p>
+      <table class="sumt cot" id="coTable" aria-describedby="coNote"><thead><tr><th scope="col">Left</th><th scope="col">Route</th></tr></thead><tbody></tbody></table>
     </div>
   </section>
   <!-- STATS: history, trends, records, doubles (spec 005) -->
@@ -498,8 +513,10 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
 <script src="js/aim-ui.js"></script>
 <!-- Play & Train load last: the aim coach keeps working if they fail (constitution §5) -->
 <script src="js/x01.js"></script>
+<script src="js/checkout.js"></script>
 <script src="js/stats.js"></script>
 <script src="js/play-ui.js"></script>
 <script src="js/stats-ui.js"></script>
+<script src="js/train-ui.js"></script>
 </body>
 </html>

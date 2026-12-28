@@ -16,6 +16,8 @@ The **Play** tab scores X01 matches (101 to 1001) for one to four players on one
 
 The **Stats** tab shows each player's averages, first 9, checkout percentage and big visits, a trend chart of the 3-dart average with a rolling 5, 10 or 20-match line, the aim-coach spread σ on the same time axis, personal records, a match history with each leg's visits, and a hit rate for every double (from darts entered one by one). History exports as CSV or a full JSON backup, and can be imported or deleted.
 
+During a match, a line above the keypad shows the standard checkout route for the player throwing (`Out T20 · T19 · D12`), updated after every dart, or what to aim at when the darts left can't finish. The **Train** tab lists the route for every score from 170 down, under double-, master- or straight-out. Routes are generated from ranking rules (fewest darts, no bull unless it saves a dart, singles before trebles to set up, preferred doubles D20, D16, D12, D8, D18, D10), and a test compares them with a published chart.
+
 ## Install on iPhone
 
 1. Open the site in **Safari**.
@@ -40,7 +42,9 @@ On Android, Chrome offers **Install app** from its menu.
 | `js/play-ui.js` | Play tab: match setup, game screen, checkout questions, leg and match results |
 | `js/stats.js` | Stats maths: match summaries, records, rolling averages, doubles breakdown, CSV (no screen code) |
 | `js/stats-ui.js` | Stats tab: overview, trend charts, records, history, match detail, doubles, export and import |
-| `tests/` | Node tests for the aim engine, the X01 rules, the stats maths and storage |
+| `js/checkout.js` | Checkout routes for every score and rule, generated from ranking rules; set-up advice (no screen code) |
+| `js/train-ui.js` | Train tab: the checkout reference table |
+| `tests/` | Node tests for the aim engine, the X01 rules, checkout routes, the stats maths and storage; `tests/fixtures/` holds the published checkout chart the routes are compared with |
 | `specs/` | Specs, plans and tasks (spec-driven development) |
 | `sw.js` | Offline cache (service worker) |
 | `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png` | Home-screen install |
@@ -51,7 +55,7 @@ Saved data lives on the device in IndexedDB (database `aim-coach`). Data saved b
 
 ## Updating
 
-Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js` (currently `aim-coach-v5`) to a new name.
+Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js` (currently `aim-coach-v6`) to a new name.
 
 ## Checks
 

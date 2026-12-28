@@ -172,11 +172,31 @@ function renderGame() {
       <div class="meta">${won}<span>Avg <b>${ps.darts ? ps.avg.toFixed(1) : '–'}</b></span><span class="xd">Darts <b>${l.dartsBy[i]}</b></span>${last ? `<span>Last ${last.bust ? '<span class="bust">bust</span>' : `<b>${last.total}</b>`}</span>` : ''}${notIn}</div>
       ${darts}</div>`;
   }).join('');
-  // T024: the checkout suggestion line is filled by 003; until then it stays hidden
-  $('checkout').hidden = !$('checkout').textContent;
+  renderCheckout(st, l, s);
   document.querySelectorAll('#gMode [data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === P.mode)));
   $('vpad').hidden = P.mode !== 'total'; $('dpad').hidden = P.mode !== 'darts'; $('bpad').hidden = P.mode !== 'board';
   if (P.mode === 'board') drawBoard();
+}
+// Spec 003 (T005): the standard route for the player to throw, updated after every dart.
+// Nothing before a double-in is hit; above 170 there is no finish to suggest.
+function renderCheckout(st, l, s) {
+  const el = $('checkout');
+  let html = '', say = '';
+  if (!st.finished && window.Checkout) {
+    const i = l.turn, v = l.visit && l.visit.playerIdx === i ? l.visit : null;
+    const rem = l.remaining[i] - (v ? v.scored : 0), left = 3 - (v ? v.darts.length : 0);
+    const a = (s.checkIn !== 'double' || l.checkedIn[i]) && rem <= 170 ? Checkout.advice(s.checkOut, rem, left) : null;
+    if (a && a.route) {
+      html = `<span>Out</span>${a.route.map(d => `<b>${Checkout.name(d)}</b>`).join('<i>·</i>')}`;
+      say = `Checkout ${Checkout.label(a.route).replace(/ · /g, ', ')}`;
+    } else if (a && a.setup) {
+      const why = left === 3 ? 'No 3-dart finish' : `No finish with ${left} dart${left > 1 ? 's' : ''}`;
+      html = `<span>${why} · aim</span><b>${Checkout.name(a.setup)}</b>`;
+      say = `${why}. Aim ${Checkout.name(a.setup)}`;
+    }
+  }
+  if (el.dataset.say !== say) { el.innerHTML = html; el.dataset.say = say; el.setAttribute('aria-label', say); }
+  el.classList.toggle('empty', !html);
 }
 function drawBoard() {
   const cv = $('gboard'); if (!cv.offsetParent || !P.st) return;

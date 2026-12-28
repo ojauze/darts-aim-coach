@@ -1,6 +1,6 @@
 # 003: Checkout advisor
 
-**Status:** Planned, 2026-12-27: [plan](plan.md), [tasks](tasks.md)
+**Status:** Phase 1 (standard routes, checkout line, reference table) implemented 2026-12-28; phases 2–4 (skill-aware advice) planned. [Plan](plan.md), [tasks](tasks.md).
 **Feature set:** Play & Train, with an optional link to the aim coach
 **Priority:** P2
 **Depends on:** 001 (remaining score, darts left in the visit, checkout rule). Optionally 000 (player's σ).

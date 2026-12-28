@@ -1,7 +1,7 @@
 # 003: Checkout advisor, plan
 
 **Spec:** [spec.md](spec.md), Accepted 2026-12-27
-**Status:** Planned
+**Status:** Phase 1 implemented 2026-12-28; deviations in [tasks.md](tasks.md) and under "Deviations" below
 **Shipping order:** 3 of 7, after 001 and 005
 **Builds on:**
 - `x01.js`: `dartScore`, `isFinishingDart`, `minDartsToFinish`;
@@ -123,3 +123,11 @@ W(s) is the expected number of visits to check out from s at the start of a visi
 | FR-013 is too slow on the phone | Measured early (T013); aim-set reduction kept as a fallback |
 | The chart fixture is mistyped | Typed twice and diffed; the test reports differences per score, so errors are visible |
 | Players distrust non-standard skill routes | Always show P; one tap reveals the standard route alongside |
+
+## Deviations (phase 1, 2026-12-28)
+
+- **Chart:** the fixture is darts501.com's checkout table (https://www.darts501.com/Check.html, accessed 2026-12-28). It covers 60 to 170 only; routes below 60 are checked by the rules tests, not against a chart.
+- **Accepted differences: 28, not at most 10.** The chart contradicts itself (79 is T19 D11 but 82 is T14 D20; 102 ends on D16 but 103 on D20; 126 is T19 T19 D6), so no rule set matches it closely. The best simple ordering found leaves 28 differences, all with the same number of darts except four where the bull saves a dart. A cost table fitted to the chart reached 22, but with arbitrary weights, so the clear rules were kept. The differences are grouped by reason in `tests/checkout.test.js`.
+- **Ranking, as built** (`RANKING` in `js/checkout.js`): fewest darts; no bull and no double or bull before the last dart; fewest trebles before the last dart (a single sets up more safely); set-up trebles from 10 to 20; start on T20 or T19 when that still leaves a preferred double or D4; preferred finishing dart (D20, D16, D12, D8, D18, D10, then even doubles, then odd, high to low; under straight-out singles first); best first and second set-up dart; the miss-into-single leave; higher first dart. Two changes from the plan, both found by the chart test: D12 moved above D8 and D18, and the singles-before-trebles and 10-to-20 rules were added.
+- **Search:** routes are enumerated once per rule, on first use: about 30 ms on a laptop, so no precomputed table ships.
+- **Set-up advice in standard mode** is shown for bogey numbers and when the darts left can't finish, at 170 or below. It aims to leave the fewest darts next, then the best double (62 with one dart: T10, leaving 32). Above 170 nothing is shown: that advice needs the visits-to-finish model of FR-013 (phase 2).
