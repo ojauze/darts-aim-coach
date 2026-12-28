@@ -21,6 +21,10 @@ let saving = Promise.resolve();
 function saveMatch() {
   if (!Store.mode || !P.match) return saving;
   const m = JSON.parse(JSON.stringify(P.match));
+  // 005 T008: a finished match carries its stats summary, so history and trends never replay it.
+  // Undo reopens the match, and the summary goes with it.
+  delete m.summary;
+  if (m.status === 'finished' && window.Stats) { try { m.summary = Stats.summarize(m); } catch (e) { console.warn(e); } }
   saving = saving.then(() => Store.write([
     { store: 'matches', put: m },
     { store: 'meta', put: { key: 'currentMatchId', value: m.status === 'abandoned' ? null : m.id } },
@@ -282,8 +286,35 @@ function showEnd() {
   }
   $('endTitle').textContent = title; $('endSub').textContent = sub;
   $('endTable').innerHTML = head + rows; $('endBtns').innerHTML = buttons;
+  $('endRec').hidden = true;
   endDlg.showModal();
   endDlg.querySelector('.primary').focus();
+  if (L.matchWinner !== undefined) flagRecords(P.match);
+}
+// 005 FR-022: say which personal records this match beat (only an existing record can be beaten)
+const REC_TEXT = {
+  highestFinish: r => `highest finish ${r.value} (was ${r.was})`,
+  bestAvg: r => `best match average ${r.value.toFixed(1)} (was ${r.was.toFixed(1)})`,
+  most180s: r => `most 180s in a match, ${r.value} (was ${r.was})`,
+  bestLeg: r => `best ${r.startScore} leg, ${r.value} darts (was ${r.was})`,
+};
+async function flagRecords(match) {
+  if (!window.Stats || !Store.mode) return;
+  try {
+    const before = (await Store.all('matches')).filter(m => m.id !== match.id);
+    const sum = Stats.summarize(match), lines = [];
+    sum.players.forEach(ps => {
+      const p = P.players.find(x => x.id === ps.playerId);
+      if (p && p.isBot) return;
+      const prev = Stats.computeRecords(Stats.entriesFor(before, ps.playerId));
+      const beat = Stats.isNewRecord(prev, ps, sum.startScore);
+      if (beat.length) lines.push(`${match.playerIds.length > 1 ? esc(nameOf(ps.playerId)) + ': ' : ''}${beat.map(r => REC_TEXT[r.key](r)).join(', ')}`);
+    });
+    if (!lines.length || P.match !== match || !endDlg.open) return;
+    $('endRec').innerHTML = `<b class="badge">New record</b> ${lines.join('. ')}.`;
+    $('endRec').hidden = false;
+    live('New record. ' + $('endRec').textContent.replace(/^New record /, ''));
+  } catch (e) { console.warn('Checking records failed', e); }
 }
 $('endBtns').addEventListener('click', e => {
   const b = e.target.closest('[data-end]'); if (!b) return;

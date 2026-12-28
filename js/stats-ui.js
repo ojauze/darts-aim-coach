@@ -1,0 +1,338 @@
+// Stats tab: overview, trends, records, history, doubles and export (spec 005, Phase 3).
+// The maths lives in js/stats.js; this file loads, draws and saves.
+{
+const PAGE = 50, MAX_POINTS = 200;
+const S = {
+  ready: false, players: [], matches: [], sessions: [], pid: null,
+  screen: 'overview', win: 5, bots: true, shown: PAGE, open: null,
+};
+const nameOf = id => { const p = S.players.find(p => p.id === id); return p ? p.name : 'Deleted player'; };
+const isBotMatch = m => m.playerIds.some(id => { const p = S.players.find(p => p.id === id); return p && p.isBot; });
+const f1 = v => v === null || v === undefined ? '–' : v.toFixed(1);
+const pct = v => v === null || v === undefined ? '–' : Math.round(100 * v) + '%';
+const plural = (n, w) => `${n} ${n === 1 ? w : /(ch|sh|s|x)$/.test(w) ? w + 'es' : w + 's'}`;
+const thisYear = new Date().getFullYear();
+function when(t, withTime) {
+  const d = new Date(t), o = { day: 'numeric', month: 'short' };
+  if (d.getFullYear() !== thisYear) o.year = 'numeric';
+  return d.toLocaleDateString(undefined, o) + (withTime ? ', ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '');
+}
+const onStats = () => Router.current() === 'stats';
+
+// ---------- Loading (T009, T010) ----------
+async function load() {
+  await Store.opened;
+  const [players, matches, sessions, cur, win] = await Promise.all([
+    Store.players.list(), Store.all('matches'), Store.all('sessions'), Store.currentPlayer(), Store.meta.get('statsWindow'),
+  ]);
+  S.players = players; S.matches = matches; S.sessions = sessions;
+  if ([5, 10, 20].includes(win)) S.win = win;
+  // T009: summaries from an older version (or from before 005) are recomputed once and saved back
+  const ops = [];
+  matches.forEach(m => {
+    if (!Stats.isStale(m)) return;
+    try { m.summary = Stats.summarize(m); ops.push({ store: 'matches', put: m }); } catch (e) { console.warn('Match', m.id, 'cannot be replayed', e); }
+  });
+  if (ops.length) Store.write(ops).catch(e => console.warn('Saving summaries failed', e));
+  const known = id => players.some(p => p.id === id && !p.isBot);
+  if (!known(S.pid)) S.pid = known(cur) ? cur : (players.find(p => !p.isBot) || {}).id || null;
+  S.ready = true;
+}
+// T010: aim-coach σ per session, { date, sigma, playerId }; sessions under 10 darts are too noisy to plot
+const sigmaCache = new Map();
+function sigmaSeries(pid) {
+  const out = [];
+  S.sessions.forEach(s => {
+    if (s.playerId !== pid || s.sample || !Array.isArray(s.throws) || s.throws.length < 10) return;
+    const key = s.id + ':' + s.throws.length;
+    let sigma = sigmaCache.get(key);
+    if (sigma === undefined) {
+      sigma = s.fit && s.fit.sigma ? s.fit.sigma : (() => { try { return Darts.fitSimple(s.throws).sigma; } catch (e) { return null; } })();
+      sigmaCache.set(key, sigma);
+    }
+    if (sigma) out.push({ t: s.created, v: sigma, n: s.throws.length });
+  });
+  return out.sort((a, b) => a.t - b.t);
+}
+function myEntries() {
+  const ms = S.bots ? S.matches : S.matches.filter(m => !isBotMatch(m));
+  return Stats.entriesFor(ms, S.pid);
+}
+
+// ---------- Render ----------
+function render() {
+  $('sLoading').hidden = S.ready;
+  if (!S.ready) return;
+  const humans = S.players.filter(p => !p.isBot);
+  $('sPlayers').hidden = humans.length < 2;
+  $('sPlayers').innerHTML = humans.map(p => `<button class="chip" data-p="${p.id}" aria-pressed="${p.id === S.pid}">${esc(p.name)}</button>`).join('');
+  document.querySelectorAll('#sTabs [data-s]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === S.screen)));
+  $('sBots').hidden = S.screen === 'doubles' || !S.matches.some(m => m.status === 'finished' && isBotMatch(m));
+  $('sBots').setAttribute('aria-pressed', String(S.bots));
+  const entries = myEntries(), none = !entries.length;
+  $('sEmpty').hidden = !none || S.screen !== 'overview';
+  $('sEmptySub').textContent = S.pid ? `Averages, checkout percentage, trends and records for ${nameOf(S.pid)} appear here after a finished match.` : 'Add a player in Play to start.';
+  $('sOverview').hidden = S.screen !== 'overview' || none;
+  $('sHistory').hidden = S.screen !== 'history';
+  $('sDoubles').hidden = S.screen !== 'doubles';
+  if (S.screen === 'overview' && !none) renderOverview(entries);
+  if (S.screen === 'history') renderHistory(entries);
+  if (S.screen === 'doubles') renderDoubles();
+}
+
+// T011: overview figures (last 10 matches), records and big visits
+function renderOverview(entries) {
+  const last10 = Stats.aggregate(entries.slice(-10).map(e => e.s)), all = Stats.aggregate(entries.map(e => e.s));
+  const multi = entries.filter(e => e.match.playerIds.length > 1), won = multi.filter(e => e.s.won).length;
+  const tile = (v, label) => `<div><b>${v}</b><span>${label}</span></div>`;
+  const span = entries.length > 10 ? 'last 10 matches' : entries.length === 1 ? 'one match' : `${entries.length} matches`;
+  $('sFigures').innerHTML = tile(f1(last10.avg3), `average, ${span}`) + tile(f1(last10.first9), 'first 9') +
+    tile(pct(last10.checkoutPct), last10.dartsAtDouble ? `checkout, ${last10.finishes} of ${last10.dartsAtDouble}` : 'checkout') +
+    tile(entries.length, multi.length ? `matches, won ${won} of ${multi.length}` : plural(entries.length, 'match').replace(/^\d+ /, ''));
+  $('sBands').innerHTML = ['180', '140+', '100+', '60+'].map(k => tile(all.bands[k], k === '180' ? '180s' : k)).join('');
+  // Records (FR-022)
+  const r = Stats.computeRecords(entries), row = (label, rec, text) => rec ? `<tr><td>${label}</td><td><b>${text}</b></td><td>${when(rec.date)}</td></tr>` : '';
+  const legs = Object.keys(r.bestLeg).sort((a, b) => b - a).map(k => row(`Best ${k} leg`, r.bestLeg[k], plural(r.bestLeg[k].value, 'dart'))).join('');
+  const rows = row('Highest finish', r.highestFinish, r.highestFinish && r.highestFinish.value) + legs +
+    row('Best match average', r.bestAvg, r.bestAvg && r.bestAvg.value.toFixed(1)) + row('Most 180s in a match', r.most180s, r.most180s && r.most180s.value);
+  $('sRecords').innerHTML = rows || '<tr><td>Records appear once you check out a leg.</td></tr>';
+  drawTrends(entries);
+}
+
+// ---------- Trend charts (T012, FR-020, FR-023) ----------
+function niceTicks(lo, hi, count) {
+  if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+  const raw = (hi - lo) / count, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(s => s >= raw);
+  const a = Math.floor(lo / step) * step, b = Math.ceil(hi / step) * step, out = [];
+  for (let v = a; v <= b + step / 2; v += step) out.push(+v.toFixed(6));
+  return out;
+}
+// series: [{ points: [{t, v}], kind: 'dots' | 'line', color, label }]
+function chart(svg, height, series, x0, x1, nTicks = 3) {
+  const W = svg.clientWidth || 320, H = height, L = 34, R = 86, T = 10, B = 24;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const vals = series.flatMap(s => s.points.map(p => p.v));
+  const ticks = niceTicks(Math.min(...vals), Math.max(...vals), nTicks), y0 = ticks[0], y1 = ticks[ticks.length - 1];
+  if (x1 - x0 < 1) { x0 -= 43200000; x1 += 43200000; }
+  const X = t => L + (t - x0) / (x1 - x0) * (W - L - R), Y = v => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
+  let g = '';
+  ticks.forEach(v => { g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${+v.toFixed(1)}</text>`; });
+  const mid = (x0 + x1) / 2, dates = W - L - R > 240 ? [x0, mid, x1] : [x0, x1];
+  dates.forEach((t, i) => { g += `<text x="${X(t)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === dates.length - 1 ? 'end' : 'middle'}">${when(t)}</text>`; });
+  series.forEach(s => {
+    if (!s.points.length) return;
+    if (s.kind === 'dots') s.points.forEach(p => { g += `<circle cx="${X(p.t).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="3" fill="${s.color}" opacity=".55"/>`; });
+    else {
+      if (s.points.length > 1) g += `<path d="${s.points.map((p, i) => `${i ? 'L' : 'M'}${X(p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join('')}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round"/>`;
+      s.points.forEach(p => { g += `<circle cx="${X(p.t).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="${s.points.length > 40 ? 0 : 2.5}" fill="${s.color}"/>`; });
+    }
+    if (s.label) { const p = s.points[s.points.length - 1]; g += `<text class="lab" x="${X(p.t) + 7}" y="${Y(p.v) + 4}" style="fill:${s.color}">${s.label}</text>`; }
+  });
+  svg.innerHTML = g;
+}
+function drawTrends(entries) {
+  if ($('sOverview').hidden) return;
+  $('sWin').innerHTML = [5, 10, 20].map(w => `<button data-w="${w}" aria-pressed="${w === S.win}" aria-label="Rolling average over ${w} matches">${w}</button>`).join('');
+  const pts = entries.filter(e => e.s.avg3 !== null).slice(-MAX_POINTS).map(e => ({ t: e.date, v: e.s.avg3 }));
+  const roll = Stats.rolling(pts.map(p => p.v), S.win).map((v, i) => ({ t: pts[i].t, v }));
+  const sig = sigmaSeries(S.pid);
+  const ink = getComputedStyle(document.body).color;
+  // Both charts share the time axis, so a change in σ lines up with a change in average
+  const ts = pts.map(p => p.t).concat(sig.map(p => p.t)), x0 = Math.min(...ts), x1 = Math.max(...ts);
+  if (pts.length) {
+    const lastR = roll[roll.length - 1].v;
+    chart($('sAvgChart'), 180, [
+      { points: pts, kind: 'dots', color: ink },
+      { points: roll, kind: 'line', color: '#d8322b', label: `Last ${S.win}: ${lastR.toFixed(1)}` },
+    ], x0, x1, 4);
+    const first = roll[0].v, trend = pts.length < 3 ? '' : lastR > first + 1 ? ' and rising' : lastR < first - 1 ? ' and falling' : ' and steady';
+    $('sAvgChart').setAttribute('aria-label', `3-dart average over ${plural(pts.length, 'match')}. Rolling ${S.win}-match average now ${lastR.toFixed(1)}${trend}.`);
+    $('sAvgNote').textContent = `Dots are single matches; the red line averages the last ${S.win}.` + (entries.length > MAX_POINTS ? ` Showing the last ${MAX_POINTS} matches.` : '');
+  }
+  $('sSigBox').hidden = !sig.length && !S.sessions.some(s => s.playerId === S.pid && !s.sample);
+  if (sig.length) {
+    const lastS = sig[sig.length - 1].v;
+    chart($('sSigChart'), 120, [{ points: sig, kind: 'line', color: '#1f8a4c', label: `σ ${lastS.toFixed(1)}` }], x0, x1);
+    $('sSigChart').setAttribute('aria-label', `Aim-coach spread over ${plural(sig.length, 'session')}, latest ${lastS.toFixed(1)} mm. Lower is more accurate.`);
+    $('sSigChart').hidden = false;
+    $('sSigNote').textContent = 'In millimetres, from aim-coach sessions of 10 darts or more. Lower means more accurate.';
+  } else {
+    $('sSigChart').hidden = true;
+    $('sSigNote').textContent = 'Throw a session of at least 10 darts in the aim coach to chart your spread here.';
+  }
+}
+
+// ---------- History (T013) and match detail (T014) ----------
+function resultText(m, sum, pid) {
+  const n = m.playerIds.length, me = Stats.playerSummary(sum, pid), f = m.settings.format;
+  if (n === 1) return f.type === 'leg' ? `${plural(me.darts, 'dart')}` : plural(sum.legs, 'leg');
+  const won = sum.winnerId === pid;
+  if (f.type === 'leg') return won ? 'Won' : 'Lost';
+  const k = f.type === 'sets' ? 'setsWon' : 'legsWon';
+  const others = sum.players.filter(p => p.playerId !== pid).map(p => p[k]);
+  return `${won ? 'Won' : 'Lost'} ${me[k]}–${others.join('–')}${f.type === 'sets' ? ' sets' : ''}`;
+}
+function opponents(m, pid) {
+  const o = m.playerIds.filter(id => id !== pid).map(nameOf);
+  return o.length ? 'vs ' + o.join(', ') : 'solo';
+}
+function renderHistory(entries) {
+  const list = entries.slice().reverse(), page = list.slice(0, S.shown);
+  $('sList').innerHTML = page.length ? page.map(e => `<li><button data-m="${e.matchId}">
+      <span class="grow"><b>${e.startScore} ${esc(opponents(e.match, S.pid))}</b><small>${when(e.date, true)} · ${resultText(e.match, e.summary, S.pid)}</small></span>
+      <span class="hv">${f1(e.s.avg3)}<small>avg</small></span></button></li>`).join('')
+    : `<li class="sub">No finished matches for ${esc(nameOf(S.pid))} yet.</li>`;
+  $('sMore').hidden = list.length <= S.shown;
+  $('sMore').textContent = `Show more (${list.length - S.shown} older)`;
+}
+const mdDlg = $('matchDlg');
+function openMatch(id, confirming) {
+  const m = S.matches.find(x => x.id === id); if (!m) return;
+  const sum = Stats.summaryOf(m); let st;
+  try { st = X01.replay(m); } catch (e) { st = null; }
+  S.open = id;
+  const s = m.settings, OUT = { double: 'double-out', master: 'master-out', straight: 'straight-out' };
+  $('mdTitle').textContent = `${s.startScore} ${opponents(m, S.pid)}`;
+  const fmtTxt = s.format.type === 'leg' ? 'single leg' : s.format.type === 'legs' ? `first to ${s.format.legs} legs` : `first to ${s.format.sets} sets of ${s.format.legs} legs`;
+  $('mdSub').textContent = `${when(m.createdAt, true)} · ${OUT[s.checkOut]}${s.checkIn === 'double' ? ', double-in' : ''}, ${fmtTxt}` + (sum && sum.winnerId && m.playerIds.length > 1 ? ` · ${nameOf(sum.winnerId)} won` : '');
+  $('mdTable').innerHTML = sum ? '<tr><th>Player</th><th>Avg</th><th>First 9</th><th>Checkout</th><th>Top</th><th>180s</th></tr>' +
+    sum.players.map(p => `<tr><td>${esc(nameOf(p.playerId))}</td><td><b>${f1(p.avg3)}</b></td><td>${f1(p.first9.avg)}</td><td>${pct(p.checkoutPct)}</td><td>${p.highestVisit}</td><td>${p.bands['180']}</td></tr>`).join('') : '';
+  // FR-011: visit-by-visit log of each leg
+  $('mdLegs').innerHTML = !st ? '<p class="sub">This match\'s saved entries are damaged, so its legs cannot be shown.</p>' : st.legs.filter(l => l.visits.length).map((l, k, all) => {
+    const head = l.winner !== null ? `Leg ${l.index + 1} · ${m.playerIds.length > 1 ? esc(nameOf(m.playerIds[l.winner])) + ' in ' : ''}${plural(l.dartsBy[l.winner], 'dart')}` : `Leg ${l.index + 1} · not finished`;
+    const rows = l.visits.map(v => `<tr><td>${esc(nameOf(m.playerIds[v.playerIdx]))}</td><td>${v.darts ? v.darts.map(Stats.dartText).join(' ') : ''}</td><td>${v.bust ? '<span class="bust">bust</span>' : `<b>${v.total}</b>`}</td><td>${v.startScore - v.total}</td></tr>`).join('');
+    return `<details${k === all.length - 1 ? ' open' : ''}><summary>${head}</summary><table class="sumt"><tr><th>Player</th><th>Darts</th><th>Scored</th><th>Left</th></tr>${rows}</table></details>`;
+  }).join('');
+  $('mdBtns').innerHTML = confirming
+    ? '<p class="confirm">Delete this match? It can\'t be recovered.</p><button class="ghost" data-md="back">Keep it</button><button class="ghost danger" data-md="del" style="margin-left:auto">Delete match</button>'
+    : '<button class="ghost" data-md="ask">Delete…</button><button class="primary" data-md="close" style="margin-left:auto">Close</button>';
+  if (!mdDlg.open) { mdDlg.showModal(); mdDlg.scrollTop = 0; }
+  mdDlg.querySelector(confirming ? '[data-md=back]' : '[data-md=close]').focus({ preventScroll: true });
+}
+$('mdBtns').addEventListener('click', async e => {
+  const b = e.target.closest('[data-md]'); if (!b) return;
+  const k = b.dataset.md;
+  if (k === 'ask') openMatch(S.open, true);
+  else if (k === 'back') openMatch(S.open, false);
+  else if (k === 'del') {
+    await Store.delete('matches', S.open);
+    S.matches = S.matches.filter(m => m.id !== S.open);
+    mdDlg.close(); render(); $('sMsg').textContent = 'Match deleted.';
+  } else mdDlg.close();
+});
+
+// ---------- Doubles (T016, FR-030) ----------
+function renderDoubles() {
+  const ms = S.matches.filter(m => m.status === 'finished');
+  const b = Stats.doublesBreakdown(ms, S.pid), used = b.rows.filter(r => r.attempts);
+  const total = used.reduce((a, r) => a + r.attempts, 0), hits = used.reduce((a, r) => a + r.hits, 0);
+  if (!used.length) {
+    $('sDbl').innerHTML = '';
+    $('sDblNote').textContent = b.perDartVisits
+      ? 'No darts at a double yet in matches entered dart by dart.'
+      : 'This breakdown needs darts entered one by one. In a match, choose Per dart or Board to enter each dart; visit totals don\'t say which double was aimed at.';
+    return;
+  }
+  $('sDblNote').textContent = `${nameOf(S.pid)} hit ${pct(hits / total)} of ${plural(total, 'dart')} at a double, from matches entered dart by dart. ` +
+    (b.weakest.length ? 'The weakest doubles with at least 10 attempts are marked.' : 'Doubles with at least 10 attempts are ranked, weakest first.');
+  const ranked = used.filter(r => r.attempts >= 10).sort((a, c) => a.pct - c.pct || c.attempts - a.attempts);
+  const few = used.filter(r => r.attempts < 10).sort((a, c) => c.attempts - a.attempts);
+  const row = r => { const wk = b.weakest.includes(r.target); return `<tr${wk ? ' class="wk"' : ''}><td>${r.target}${wk ? '<span class="tag">Weak</span>' : ''}</td><td>${r.attempts}</td><td>${r.hits}</td><td><b>${pct(r.pct)}</b></td></tr>`; };
+  $('sDbl').innerHTML = '<tr><th>Double</th><th>Darts</th><th>Hits</th><th>Hit rate</th></tr>' + ranked.map(row).join('') +
+    (few.length ? `<tr class="gap"><td colspan="4">Fewer than 10 darts${ranked.length ? '' : ' each'}: too few to judge</td></tr>` + few.map(row).join('') : '');
+}
+
+// ---------- Export, import, delete all (T017, FR-040, FR-041, AS-6) ----------
+const canDownload = !/(^|\.)claude(usercontent)?\.(ai|com)$/.test(location.hostname);
+let dlUrl = null;
+async function exportText(text, name, type, what) {
+  const out = $('sOut'), ta = $('sText'), dl = $('sDl');
+  $('sDoImport').hidden = true; $('sDelForm').hidden = true;
+  if (dlUrl) URL.revokeObjectURL(dlUrl);
+  dl.hidden = !canDownload;
+  if (canDownload) { dlUrl = URL.createObjectURL(new Blob([text], { type })); dl.href = dlUrl; dl.download = name; }
+  try {
+    await navigator.clipboard.writeText(text);
+    out.hidden = !canDownload; ta.hidden = true;
+    $('sMsg').textContent = `Copied ${what} to the clipboard.` + (canDownload ? ' You can also download it as a file.' : '');
+  } catch (e) {
+    out.hidden = false; ta.hidden = false; ta.value = text; ta.focus(); ta.select();
+    $('sMsg').textContent = `Copying is blocked here. ${what[0].toUpperCase() + what.slice(1)} is selected below: copy it by hand.`;
+  }
+}
+$('sCsv').onclick = () => {
+  const ms = S.matches.filter(m => m.status === 'finished').sort((a, b) => a.createdAt - b.createdAt);
+  if (!ms.length) { $('sMsg').textContent = 'There are no finished matches to export yet.'; return; }
+  const names = Object.fromEntries(S.players.map(p => [p.id, p.name]));
+  const csv = Stats.toCSV(ms, names), rows = csv.split('\r\n').length - 2;
+  exportText(csv, `darts-history-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv', `${plural(rows, 'visit')} from ${plural(ms.length, 'match')} as CSV`);
+};
+$('sJson').onclick = () => {
+  const data = { app: 'aim-coach', kind: 'backup', v: 2, exportedAt: Date.now(), players: S.players, sessions: S.sessions.filter(s => !s.sample), matches: S.matches.map(m => { const c = Object.assign({}, m); delete c.summary; return c; }) };
+  exportText(JSON.stringify(data), `darts-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json',
+    `a backup of ${plural(data.players.length, 'player')}, ${plural(data.matches.length, 'match')} and ${plural(data.sessions.length, 'aim session')}`);
+};
+$('sImport').onclick = () => {
+  $('sOut').hidden = false; $('sText').hidden = false; $('sDl').hidden = true; $('sDelForm').hidden = true;
+  $('sDoImport').hidden = false; $('sText').value = ''; $('sText').placeholder = 'Paste a full backup copied from this app';
+  $('sMsg').textContent = ''; $('sText').focus();
+};
+$('sDoImport').onclick = async () => {
+  let d;
+  try { d = JSON.parse($('sText').value); } catch (e) { $('sMsg').textContent = 'That is not a backup from this app: it could not be read.'; return; }
+  if (!d || d.app !== 'aim-coach' || d.kind !== 'backup') { $('sMsg').textContent = 'That is not a full backup. For aim sessions only, use Sessions › Import in the aim coach.'; return; }
+  const have = { players: new Set(S.players.map(p => p.id)), matches: new Set(S.matches.map(m => m.id)), sessions: new Set(S.sessions.map(s => s.id)) };
+  const ops = [], n = { players: 0, matches: 0, sessions: 0 }, skipped = { bad: 0 };
+  (d.players || []).forEach(p => { if (p && typeof p.id === 'string' && typeof p.name === 'string' && !have.players.has(p.id)) { ops.push({ store: 'players', put: p }); n.players++; } });
+  (d.matches || []).forEach(m => {
+    if (!m || typeof m.id !== 'string' || have.matches.has(m.id) || !Array.isArray(m.events) || !Array.isArray(m.playerIds)) return;
+    if (m.status === 'in-progress') m.status = 'abandoned'; // never replace the match being played here
+    try { X01.replay(m); } catch (e) { skipped.bad++; return; }
+    delete m.summary; ops.push({ store: 'matches', put: m }); n.matches++;
+  });
+  (d.sessions || []).forEach(s => { if (s && typeof s.id === 'string' && Array.isArray(s.throws) && !have.sessions.has(s.id)) { ops.push({ store: 'sessions', put: s }); n.sessions++; } });
+  if (!ops.length) { $('sMsg').textContent = 'Nothing new to import: everything in that backup is already here.'; return; }
+  await Store.write(ops);
+  $('sOut').hidden = true;
+  $('sMsg').textContent = `Imported ${plural(n.players, 'player')}, ${plural(n.matches, 'match')} and ${plural(n.sessions, 'aim session')}.` + (skipped.bad ? ` ${plural(skipped.bad, 'damaged match')} skipped.` : '');
+  bus.emit('players'); await load(); render();
+};
+const deletable = () => S.matches.filter(m => m.status !== 'in-progress');
+$('sDelAll').onclick = () => {
+  const n = deletable().length;
+  if (!n) { $('sMsg').textContent = 'There is no match history to delete.'; return; }
+  $('sOut').hidden = true; $('sDelForm').hidden = false; $('sMsg').textContent = '';
+  $('sDelSub').textContent = `This removes ${plural(n, 'match')} for every player, and can't be undone. Players, aim sessions and a match in progress are kept. Type DELETE to confirm.`;
+  $('sDelText').value = ''; $('sDelGo').disabled = true; $('sDelText').focus();
+};
+$('sDelText').oninput = () => { $('sDelGo').disabled = $('sDelText').value.trim().toUpperCase() !== 'DELETE'; };
+$('sDelNo').onclick = () => { $('sDelForm').hidden = true; };
+$('sDelForm').onsubmit = async e => {
+  e.preventDefault();
+  if ($('sDelGo').disabled) return;
+  const gone = deletable();
+  await Store.write(gone.map(m => ({ store: 'matches', del: m.id })));
+  S.matches = S.matches.filter(m => m.status === 'in-progress');
+  $('sDelForm').hidden = true; render();
+  $('sMsg').textContent = `Deleted ${plural(gone.length, 'match')}.`;
+};
+
+// ---------- Events ----------
+$('sTabs').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; S.screen = b.dataset.s; $('sMsg').textContent = ''; render(); };
+$('sPlayers').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; S.pid = b.dataset.p; S.shown = PAGE; render(); };
+$('sBots').onclick = () => { S.bots = !S.bots; render(); };
+$('sWin').onclick = e => {
+  const b = e.target.closest('[data-w]'); if (!b) return;
+  S.win = +b.dataset.w; Store.meta.set('statsWindow', S.win).catch(() => {});
+  drawTrends(myEntries());
+};
+$('sList').onclick = e => { const b = e.target.closest('[data-m]'); if (b) openMatch(b.dataset.m, false); };
+$('sMore').onclick = () => { S.shown += PAGE; render(); };
+Router.on('stats', async () => { render(); await load(); if (onStats()) render(); });
+bus.on('players', () => { if (onStats()) load().then(render); });
+let rz = 0;
+// The app may open straight on #stats, before this file registered its route
+if (onStats()) load().then(render);
+new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { if (onStats() && S.screen === 'overview' && S.ready) drawTrends(myEntries()); }); }).observe($('main'));
+}

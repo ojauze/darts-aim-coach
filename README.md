@@ -14,6 +14,8 @@ It implements Tibshirani, Price & Taylor, ["A Statistician Plays Darts"](https:/
 
 The **Play** tab scores X01 matches (101 to 1001) for one to four players on one phone: double- or straight-in, double-, master- or straight-out, single legs, first to N legs, or sets. Enter each visit as a total, dart by dart, or by tapping the board. Busts, impossible scores and unfinishable checkouts are caught, Undo can reopen a finished leg or match, and a match in progress survives closing the app.
 
+The **Stats** tab shows each player's averages, first 9, checkout percentage and big visits, a trend chart of the 3-dart average with a rolling 5, 10 or 20-match line, the aim-coach spread σ on the same time axis, personal records, a match history with each leg's visits, and a hit rate for every double (from darts entered one by one). History exports as CSV or a full JSON backup, and can be imported or deleted.
+
 ## Install on iPhone
 
 1. Open the site in **Safari**.
@@ -36,18 +38,20 @@ On Android, Chrome offers **Install app** from its menu.
 | `js/aim-ui.js` | Aim coach screens: Throw, Heatmap, Explore, Sessions |
 | `js/x01.js` | X01 rules engine: scoring, busts, check-in and checkout rules, legs and sets, undo (no screen code) |
 | `js/play-ui.js` | Play tab: match setup, game screen, checkout questions, leg and match results |
-| `tests/` | Node tests for the aim engine, the X01 rules and storage |
+| `js/stats.js` | Stats maths: match summaries, records, rolling averages, doubles breakdown, CSV (no screen code) |
+| `js/stats-ui.js` | Stats tab: overview, trend charts, records, history, match detail, doubles, export and import |
+| `tests/` | Node tests for the aim engine, the X01 rules, the stats maths and storage |
 | `specs/` | Specs, plans and tasks (spec-driven development) |
 | `sw.js` | Offline cache (service worker) |
 | `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png` | Home-screen install |
 
 There is no build step: these files are the site.
 
-Saved data lives on the device in IndexedDB (database `aim-coach`). Data saved by the first version under the localStorage key `dart-aim-v1` is moved there once, into the player "Me", and the old key is kept as a backup. Players are added and switched from the person button in the aim coach, or added in match setup; each has their own sessions. Matches are stored as the list of entries made, so scores, turns and winners are always worked out the same way, and Undo simply drops the last entry.
+Saved data lives on the device in IndexedDB (database `aim-coach`). Data saved by the first version under the localStorage key `dart-aim-v1` is moved there once, into the player "Me", and the old key is kept as a backup. Players are added and switched from the person button in the aim coach, or added in match setup; each has their own sessions. Matches are stored as the list of entries made, so scores, turns and winners are always worked out the same way, and Undo simply drops the last entry. A finished match also stores a summary of its stats, so the Stats tab never replays old matches; summaries from an older version are recomputed once.
 
 ## Updating
 
-Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js` (currently `aim-coach-v4`) to a new name.
+Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js` (currently `aim-coach-v5`) to a new name.
 
 ## Checks
 

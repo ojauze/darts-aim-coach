@@ -173,7 +173,7 @@ var X01 = (function () {
     if (bust) leg.checkedIn[p] = v.checkedInBefore; else v.scored += val;
     if (bust || left === 0 || v.darts.length === 3) {
       if (!bust) leg.remaining[p] = v.startScore - v.scored;
-      endVisit(st, leg, { playerIdx: p, startScore: v.startScore, darts: v.darts, total: bust ? 0 : v.scored, bust: bust, dartsUsed: v.darts.length, dartsAtDouble: v.dartsAtDouble, checkout: !bust && left === 0, mode: 'darts' });
+      endVisit(st, leg, { playerIdx: p, startScore: v.startScore, darts: v.darts, total: bust ? 0 : v.scored, bust: bust, dartsUsed: v.darts.length, dartsAtDouble: v.dartsAtDouble, checkout: !bust && left === 0, mode: 'darts', checkedInBefore: v.checkedInBefore });
     }
     return null;
   }

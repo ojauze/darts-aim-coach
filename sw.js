@@ -1,6 +1,6 @@
 // Offline support: cache the app shell, then serve cache-first and refresh in the background.
-const CACHE = 'aim-coach-v4';
-const SHELL = ['./', 'index.html', 'engine.js', 'js/util.js', 'js/board.js', 'js/entry.js', 'js/store.js', 'js/router.js', 'js/aim-ui.js', 'js/x01.js', 'js/play-ui.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CACHE = 'aim-coach-v5';
+const SHELL = ['./', 'index.html', 'engine.js', 'js/util.js', 'js/board.js', 'js/entry.js', 'js/store.js', 'js/router.js', 'js/aim-ui.js', 'js/x01.js', 'js/stats.js', 'js/stats-ui.js', 'js/play-ui.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });

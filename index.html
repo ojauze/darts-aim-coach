@@ -185,6 +185,34 @@ textarea{width:100%;min-height:90px;font:15px/1.4 ui-monospace,Menlo,monospace;b
 .sumt td b{font:800 20px/1 var(--disp)}
 #endBtns button{flex:1 1 0;padding:0 10px}
 .danger{background:var(--red);color:#fff;border-color:var(--red)}
+/* Stats (spec 005) */
+.view.statsv.on{grid-template-columns:minmax(0,640px);justify-content:center}
+#sBots{justify-self:start}
+#sTabs{position:sticky;top:0;z-index:1;box-shadow:0 0 0 6px var(--bg)}
+.crow2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.crow2 .lab{flex:1}
+.seg.sm{padding:3px}.seg.sm button{min-height:34px;min-width:44px;padding:0 8px;font-size:14px}
+.tchart{width:100%;height:180px;display:block;overflow:visible}
+#sSigChart{height:120px}
+.tchart text{font:500 12px var(--body);fill:var(--mute)}
+.tchart .lab{font:600 13px var(--body)}
+.recs td:last-child{color:var(--mute);font-size:14px}
+.hist button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 12px;border-radius:12px;background:var(--key)}
+.slist.hist li{padding:0;background:none}
+.hist .grow b{font-weight:600}
+.hist .hv{font:800 24px/1 var(--disp);text-align:right}
+.hist .hv small{display:block;font:500 12px var(--body);color:var(--mute)}
+.dbl tr.wk td{color:var(--red);font-weight:600}
+.dbl .tag{font:600 12px var(--body);color:#fff;background:var(--red);border-radius:6px;padding:1px 6px;margin-left:6px}
+.dbl tr.gap td{color:var(--mute);font-size:13px;text-align:left;border-bottom:0;padding-top:14px}
+.rec{margin:0 0 14px;font-size:15px}
+.badge{display:inline-block;font:600 13px/1.4 var(--body);color:#fff;background:var(--green);border-radius:6px;padding:1px 8px;margin-right:4px}
+#mdLegs details{border-top:1px solid var(--line);padding:6px 0}
+#mdLegs summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+#mdLegs .sumt{margin:4px 0 8px}
+#matchDlg{max-height:calc(100dvh - 32px);overflow:auto;padding-bottom:0}
+#mdBtns{position:sticky;bottom:0;background:var(--card);padding:10px 0 18px;border-top:1px solid var(--line)}
+#mdBtns .confirm{flex-basis:100%;margin:0;color:var(--red);font-weight:600}
+a.ghost{display:inline-grid;place-items:center;text-decoration:none}
 [hidden]{display:none!important}
 /* Short phones (iPhone SE, 375 x 667): keep the whole keypad on screen (constitution §1) */
 @media(max-width:759px) and (max-height:740px){
@@ -263,11 +291,64 @@ textarea{width:100%;min-height:90px;font:15px/1.4 ui-monospace,Menlo,monospace;b
       <a class="ghost" href="#throw" style="display:inline-grid;place-items:center;text-decoration:none">Throw a session in the aim coach</a>
     </div>
   </section>
-  <section class="view soon" id="v-stats" aria-label="Stats">
+  <!-- STATS: history, trends, records, doubles (spec 005) -->
+  <section class="view statsv" id="v-stats" aria-label="Stats">
     <div class="panel">
-      <p class="big">Stats build up as you play</p>
-      <p class="sub">Averages, checkout percentage, trends and records will appear here once matches and drills exist. Your aim-coach spread will be charted alongside.</p>
-      <a class="ghost" href="#aim" style="display:inline-grid;place-items:center;text-decoration:none">See your heatmap</a>
+      <p class="sub" id="sLoading">Loading…</p>
+      <div class="chips" id="sPlayers" role="group" aria-label="Whose stats" hidden></div>
+      <div class="seg" role="group" aria-label="Stats screens" id="sTabs">
+        <button data-s="overview" aria-pressed="true">Overview</button>
+        <button data-s="history" aria-pressed="false">History</button>
+        <button data-s="doubles" aria-pressed="false">Doubles</button>
+      </div>
+      <button class="chip" id="sBots" aria-pressed="true" hidden>Include Dartbot games</button>
+      <div class="empty" id="sEmpty" hidden>
+        <p class="big">No finished matches yet</p>
+        <p class="sub" id="sEmptySub">Averages, checkout percentage, trends and records appear here after your first finished match.</p>
+        <a class="primary" href="#play" style="display:inline-grid;place-items:center;text-decoration:none">Play a match</a>
+      </div>
+      <div class="panel" id="sOverview" hidden>
+        <div class="stats" id="sFigures"></div>
+        <div class="opt">
+          <div class="crow2"><span class="lab">3-dart average per match</span><div class="seg sm" role="group" aria-label="Rolling average over" id="sWin"></div></div>
+          <svg class="tchart" id="sAvgChart" role="img"></svg>
+          <p class="sub" id="sAvgNote"></p>
+        </div>
+        <div class="opt" id="sSigBox">
+          <span class="lab">Aim-coach spread σ per session</span>
+          <svg class="tchart" id="sSigChart" role="img"></svg>
+          <p class="sub" id="sSigNote"></p>
+        </div>
+        <div class="opt"><span class="lab">Records</span><table class="sumt recs" id="sRecords"></table></div>
+        <div class="opt"><span class="lab">Big visits, all matches</span><div class="stats" id="sBands"></div></div>
+      </div>
+      <div class="panel" id="sHistory" hidden>
+        <ul class="slist hist" id="sList"></ul>
+        <button class="ghost" id="sMore" hidden>Show more</button>
+        <div class="opt data">
+          <span class="lab">Your data</span>
+          <p class="sub">Everything stays on this device. Copy it out to keep a backup or open it in a spreadsheet.</p>
+          <div class="drow">
+            <button class="ghost" id="sCsv">Copy CSV</button>
+            <button class="ghost" id="sJson">Copy full backup</button>
+            <button class="ghost" id="sImport">Import backup</button>
+            <button class="ghost" id="sDelAll">Delete history…</button>
+          </div>
+          <div id="sOut" hidden>
+            <textarea id="sText" aria-label="Exported or imported data"></textarea>
+            <div class="drow"><a class="ghost" id="sDl" download hidden>Download file</a><button class="ghost" id="sDoImport" hidden>Import this backup</button></div>
+          </div>
+          <form id="sDelForm" class="opt" hidden>
+            <label class="sub" for="sDelText" id="sDelSub"></label>
+            <div class="drow"><input class="field" id="sDelText" autocomplete="off" autocapitalize="characters" placeholder="DELETE"><button class="ghost danger" id="sDelGo" type="submit" disabled>Delete</button><button class="ghost" id="sDelNo" type="button">Cancel</button></div>
+          </form>
+          <p class="sub" id="sMsg" role="status"></p>
+        </div>
+      </div>
+      <div class="panel" id="sDoubles" hidden>
+        <p class="sub" id="sDblNote"></p>
+        <table class="sumt dbl" id="sDbl"></table>
+      </div>
     </div>
   </section>
 
@@ -390,7 +471,16 @@ textarea{width:100%;min-height:90px;font:15px/1.4 ui-monospace,Menlo,monospace;b
   <h2 id="endTitle"></h2>
   <p class="sub" id="endSub"></p>
   <table class="sumt" id="endTable"></table>
+  <p class="rec" id="endRec" role="status" hidden></p>
   <div class="drow" id="endBtns"></div>
+</dialog>
+
+<dialog id="matchDlg" aria-labelledby="mdTitle">
+  <h2 id="mdTitle"></h2>
+  <p class="sub" id="mdSub"></p>
+  <table class="sumt" id="mdTable"></table>
+  <div id="mdLegs"></div>
+  <div class="drow" id="mdBtns"></div>
 </dialog>
 
 <dialog id="menuDlg" aria-labelledby="menuTitle">
@@ -408,6 +498,8 @@ textarea{width:100%;min-height:90px;font:15px/1.4 ui-monospace,Menlo,monospace;b
 <script src="js/aim-ui.js"></script>
 <!-- Play & Train load last: the aim coach keeps working if they fail (constitution §5) -->
 <script src="js/x01.js"></script>
+<script src="js/stats.js"></script>
 <script src="js/play-ui.js"></script>
+<script src="js/stats-ui.js"></script>
 </body>
 </html>
