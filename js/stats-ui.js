@@ -429,9 +429,29 @@ function backedUp() {
   Store.meta.set('backupSnooze', null).catch(() => {});
   renderBackup();
 }
+// FR-044: the full backup as a file, through the share sheet (Save to Files › iCloud Drive on iPhone)
+const backupName = () => `darts-backup-${new Date().toISOString().slice(0, 10)}.json`;
+function backupData() {
+  return { app: 'aim-coach', kind: 'backup', v: 2, exportedAt: Date.now(), players: S.players, sessions: S.sessions.filter(s => !s.sample), matches: S.matches.map(m => { const c = Object.assign({}, m); delete c.summary; return c; }) };
+}
+const canShareFiles = (() => {
+  try { return !!(navigator.canShare && navigator.share && navigator.canShare({ files: [new File(['{}'], 'test.json', { type: 'application/json' })] })); } catch (e) { return false; }
+})();
+$('sSave').hidden = !canShareFiles;
+function shareBackup() { // must run straight from a tap: the share sheet needs it
+  const data = backupData(), file = new File([JSON.stringify(data)], backupName(), { type: 'application/json' });
+  $('sOut').hidden = true;
+  navigator.share({ files: [file] }) /* no title: iOS would save it as a second file */.then(() => {
+    backedUp();
+    $('sMsg').textContent = `Saved a backup of ${plural(data.players.length, 'player')}, ${plural(data.matches.length, 'match')} and ${plural(data.sessions.length, 'aim session')}.`;
+  }, e => {
+    $('sMsg').textContent = e && e.name === 'AbortError' ? 'The backup was not saved.' : 'Sharing the file did not work here. Use Copy full backup instead.';
+  });
+}
+$('sSave').onclick = shareBackup;
 $('sBackupNow').onclick = () => {
   S.screen = 'history'; render();
-  $('sJson').click();
+  if (canShareFiles) shareBackup(); else $('sJson').click();
   $('sJson').scrollIntoView({ block: 'center' });
 };
 $('sBackupLater').onclick = () => {
@@ -445,7 +465,7 @@ const canDownload = !/(^|\.)claude(usercontent)?\.(ai|com)$/.test(location.hostn
 let dlUrl = null;
 async function exportText(text, name, type, what) {
   const out = $('sOut'), ta = $('sText'), dl = $('sDl');
-  $('sDoImport').hidden = true; $('sDelForm').hidden = true;
+  $('sDoImport').hidden = true; $('sPick').hidden = true; $('sDelForm').hidden = true;
   if (dlUrl) URL.revokeObjectURL(dlUrl);
   dl.hidden = !canDownload;
   if (canDownload) { dlUrl = URL.createObjectURL(new Blob([text], { type })); dl.href = dlUrl; dl.download = name; }
@@ -466,14 +486,21 @@ $('sCsv').onclick = () => {
   exportText(csv, `darts-history-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv', `${plural(rows, 'visit')} from ${plural(ms.length, 'match')} as CSV`);
 };
 $('sJson').onclick = () => {
-  const data = { app: 'aim-coach', kind: 'backup', v: 2, exportedAt: Date.now(), players: S.players, sessions: S.sessions.filter(s => !s.sample), matches: S.matches.map(m => { const c = Object.assign({}, m); delete c.summary; return c; }) };
-  exportText(JSON.stringify(data), `darts-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json',
+  const data = backupData();
+  exportText(JSON.stringify(data), backupName(), 'application/json',
     `a backup of ${plural(data.players.length, 'player')}, ${plural(data.matches.length, 'match')} and ${plural(data.sessions.length, 'aim session')}`).then(backedUp);
 };
 $('sImport').onclick = () => {
   $('sOut').hidden = false; $('sText').hidden = false; $('sDl').hidden = true; $('sDelForm').hidden = true;
-  $('sDoImport').hidden = false; $('sText').value = ''; $('sText').placeholder = 'Paste a full backup copied from this app';
-  $('sMsg').textContent = ''; $('sText').focus();
+  $('sDoImport').hidden = false; $('sPick').hidden = false; $('sText').value = ''; $('sText').placeholder = 'Paste a full backup copied from this app, or choose a backup file';
+  $('sMsg').textContent = ''; if (!canShareFiles) $('sText').focus(); // on iPhone, no keyboard until they tap the box
+};
+// AS-8: read a backup file (saved to Files or iCloud Drive) into the import box, then import it
+$('sPick').onclick = () => { $('sFile').value = ''; $('sFile').click(); };
+$('sFile').onchange = async () => {
+  const f = $('sFile').files[0]; if (!f) return;
+  try { $('sText').value = await f.text(); } catch (e) { $('sMsg').textContent = 'That file could not be read.'; return; }
+  $('sDoImport').click();
 };
 $('sDoImport').onclick = async () => {
   let d;
