@@ -25,4 +25,4 @@ From [plan.md](plan.md). **[P]** marks tasks that can run in parallel within the
 
 ## Phase 4: integration
 - [x] **T014** Service worker files and cache bump; README (how to rerun calibration); set this spec to **Implemented**. (Smart bot left out of T003, T007 and T012: see the plan's deviations.)
-- [ ] **T015** On iPhone: play a 501 leg against levels 40 and 80; check pace, readability and the oval spread.
+- [x] **T015** On iPhone: play a 501 leg against levels 40 and 80; check pace, readability and the oval spread.

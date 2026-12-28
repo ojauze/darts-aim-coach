@@ -1,7 +1,7 @@
 # 006: Dartbot, plan
 
 **Spec:** [spec.md](spec.md), Accepted 2026-12-27
-**Status:** Implemented 2026-12-28 (iPhone check pending)
+**Status:** Implemented 2026-12-28 (deployed and checked on iPhone)
 **Shipping order:** 5 of 7, after 004
 **Builds on:**
 - `engine.js` (`region`, `rng`, `heat`, `lookup`), `x01.js` (match events, the `abandon-leg` event);

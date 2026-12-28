@@ -1,6 +1,6 @@
 # 006: Dartbot computer opponent
 
-**Status:** Implemented 2026-12-28, iPhone check pending: [plan](plan.md), [tasks](tasks.md)
+**Status:** Implemented 2026-12-28, checked on iPhone: [plan](plan.md), [tasks](tasks.md)
 **Feature set:** Play & Train, built on the aim-coach engine
 **Priority:** P2
 **Depends on:** 001 (X01 match), 003 (routes). Uses the 000 throwing model.
