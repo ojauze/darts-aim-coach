@@ -81,8 +81,10 @@ function renderSetup() {
   $('tRules').textContent = d.summary;
   let h = '';
   if (d.id === 'atc') {
+    h += seg('Mode', 'style', [['fewest', 'Fewest darts'], ['three', '3 darts per number']]);
+    h += `<p class="sub">${o.style === 'three' ? 'Three darts at each number, then three at the bull, hit or not: 63 darts. Score: hits, more is better.' : 'Stay on a number until you hit it. Score: darts needed, fewer is better.'}</p>`;
     h += seg('Hit', 'variant', [['any', 'Any segment'], ['D', 'Doubles'], ['T', 'Trebles']]);
-    if (o.variant === 'any') h += seg('Skip-ahead: a double moves 2 on, a treble 3', 'skip', [[false, 'Off'], [true, 'On']]);
+    if (o.variant === 'any' && o.style !== 'three') h += seg('Skip-ahead: a double moves 2 on, a treble 3', 'skip', [[false, 'Off'], [true, 'On']]);
   } else if (d.id === 'c121') {
     h += seg('Attempts', 'attempts', [[5, '5'], [10, '10'], [20, '20']]);
   } else if (d.id === 'doubles') {
@@ -261,9 +263,15 @@ function more(a, sc) {
     const dir = dist < 2 ? 'Your darts centre on the target.' : `On average you miss ${dist.toFixed(0)} mm towards ${dt.clock} o'clock.`;
     return `<p class="sub">${dir} Typical distance from the target: ${dt.rms.toFixed(0)} mm, from ${plural(dt.taps, 'tapped dart')}.</p>`;
   }
+  if (a.drillId === 'atc' && dt.per) return perNumber(dt.per);
   if (a.drillId === 'c121') return `<p class="sub">Finished ${dt.successes} of ${dt.attempts} attempts (${Math.round(dt.rate)}%).</p>`;
   if (a.drillId === 'bobs27' && sc.failed) return '<p class="sub">The score fell to zero or below, so the drill ended early.</p>';
   return '';
+}
+// Around the clock, 3 darts per number: hits on each number and the bull, out of 3
+function perNumber(per) {
+  const cells = per.map((h, i) => `<li class="h${h}"><b>${i === 20 ? 'Bull' : i + 1}</b><span>${h}/3</span></li>`).join('');
+  return `<ul class="pern" aria-label="Hits on each number, out of 3">${cells}</ul>`;
 }
 $('deDone').onclick = () => { endDlg.close(); T.view = 'pick'; render(); };
 $('deAgain').onclick = () => { endDlg.close(); start(); };

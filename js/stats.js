@@ -158,12 +158,26 @@ var Stats = (function () {
   TARGETS.push('Bull');
   function targetFor(rem) { return rem === 50 ? 'Bull' : rem >= 2 && rem <= 40 && rem % 2 === 0 ? 'D' + rem / 2 : null; }
   function hitsTarget(dart, target) { return target === 'Bull' ? dart.ring === 'DB' : dart.ring === 'D' && 'D' + dart.n === target; }
-  function doublesBreakdown(matches, playerId) {
-    var tally = {}, perDartVisits = 0;
+  // Spec 008 FR-005: opts.source 'all' (default) | 'matches' | 'training'. Training darts come from finished
+  // drill attempts, through Drills.doubleDarts (loaded after this file in the page).
+  function drillsLib() {
+    if (typeof Drills !== 'undefined') return Drills;
+    try { return require('./drills.js'); } catch (e) { return null; }
+  }
+  function doublesBreakdown(matches, playerId, opts) {
+    var tally = {}, perDartVisits = 0, trainingDarts = 0, source = (opts && opts.source) || 'all';
     TARGETS.forEach(function (t) { tally[t] = { target: t, attempts: 0, hits: 0, pct: null }; });
+    var DR = source !== 'matches' ? drillsLib() : null;
     matches.forEach(function (m) {
       var i = m.playerIds.indexOf(playerId);
-      if (i < 0 || !isX01(m) || m.settings.checkOut === 'straight') return;
+      if (i < 0) return;
+      if (m.game === 'drill') {
+        if (!DR || m.status !== 'finished') return;
+        var list; try { list = DR.doubleDarts(m); } catch (e) { return; }
+        list.forEach(function (x) { if (!tally[x.target]) return; tally[x.target].attempts++; trainingDarts++; if (x.hit) tally[x.target].hits++; });
+        return;
+      }
+      if (source === 'training' || !isX01(m) || m.settings.checkOut === 'straight') return;
       var st; try { st = X.replay(m); } catch (e) { return; }
       eachVisit(st, function (v) {
         if (v.playerIdx !== i || !v.darts) return;
@@ -181,7 +195,7 @@ var Stats = (function () {
     var weakest = rows.filter(function (r) { return r.attempts >= 10; })
       .sort(function (a, b) { return a.pct - b.pct || b.attempts - a.attempts; }).slice(0, 3)
       .map(function (r) { return r.target; });
-    return { rows: rows, weakest: weakest, perDartVisits: perDartVisits };
+    return { rows: rows, weakest: weakest, perDartVisits: perDartVisits, trainingDarts: trainingDarts };
   }
 
   // ---------- CSV export (FR-040) ----------

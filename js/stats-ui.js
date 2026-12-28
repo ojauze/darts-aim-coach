@@ -5,6 +5,7 @@ const PAGE = 50, MAX_POINTS = 200;
 const S = {
   ready: false, players: [], matches: [], sessions: [], pid: null,
   screen: 'overview', win: 5, bots: true, shown: PAGE, open: null, game: 'x01', // game: spec 002, the overview's game
+  tDrill: null, tVar: null, dblSrc: 'all', // spec 008: Training drill and variant; Doubles source
 };
 const nameOf = id => { const p = S.players.find(p => p.id === id); return p ? p.name : 'Deleted player'; };
 const isBotMatch = m => m.playerIds.some(id => { const p = S.players.find(p => p.id === id); return p && p.isBot; });
@@ -59,6 +60,7 @@ function myEntries() {
   return Stats.entriesFor(ms, S.pid);
 }
 const myCricket = () => Stats.cricketEntriesFor(S.matches, S.pid);
+const myTraining = () => window.TrainStats ? TrainStats.entries(S.matches, S.pid) : [];
 
 // ---------- Render ----------
 function render() {
@@ -70,19 +72,23 @@ function render() {
   document.querySelectorAll('#sTabs [data-s]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.s === S.screen)));
   $('sBots').hidden = S.screen === 'doubles' || !S.matches.some(m => m.status === 'finished' && isBotMatch(m));
   $('sBots').setAttribute('aria-pressed', String(S.bots));
-  const entries = myEntries(), cricket = myCricket();
-  // Spec 002: the overview shows X01 or Cricket; the switch appears once the player has a Cricket match
-  $('sGame').hidden = S.screen !== 'overview' || !cricket.length;
-  if (!cricket.length) S.game = 'x01';
-  else if (!entries.length && S.game === 'x01' && !S.gamePicked) S.game = 'cricket';
+  const entries = myEntries(), cricket = myCricket(), training = myTraining();
+  // Spec 002 / 008: the overview shows X01, Cricket or Training; each choice appears once the player has one
+  $('sGame').hidden = S.screen !== 'overview' || (!cricket.length && !training.length);
+  document.querySelector('#sGame [data-g=cricket]').hidden = !cricket.length;
+  document.querySelector('#sGame [data-g=train]').hidden = !training.length;
+  if ((S.game === 'cricket' && !cricket.length) || (S.game === 'train' && !training.length)) S.game = 'x01';
+  if (!entries.length && S.game === 'x01' && !S.gamePicked) S.game = cricket.length ? 'cricket' : training.length ? 'train' : 'x01';
   document.querySelectorAll('#sGame [data-g]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.g === S.game)));
-  const cr = S.game === 'cricket', none = cr ? !cricket.length : !entries.length;
-  if (cr && S.screen === 'overview') $('sBots').hidden = true;
+  const cr = S.game === 'cricket', tr = S.game === 'train', none = cr ? !cricket.length : tr ? !training.length : !entries.length;
+  if ((cr || tr) && S.screen === 'overview') $('sBots').hidden = true;
   $('sCricket').hidden = !cr || S.screen !== 'overview' || none;
   if (cr && S.screen === 'overview' && !none) renderCricket(cricket);
+  $('sTrain').hidden = !tr || S.screen !== 'overview' || none;
+  if (tr && S.screen === 'overview' && !none) renderTrain(training);
   $('sEmpty').hidden = !none || S.screen !== 'overview';
   $('sEmptySub').textContent = S.pid ? `Averages, checkout percentage, trends and records for ${nameOf(S.pid)} appear here after a finished match.` : 'Add a player in Play to start.';
-  $('sOverview').hidden = S.screen !== 'overview' || none || cr;
+  $('sOverview').hidden = S.screen !== 'overview' || none || cr || tr;
   $('sHistory').hidden = S.screen !== 'history';
   $('sDoubles').hidden = S.screen !== 'doubles';
   if (S.screen === 'overview' && !none && !cr) renderOverview(entries);
@@ -135,6 +141,84 @@ function drawCricket(entries) {
   ], pts[0].t, pts[pts.length - 1].t, 4);
   $('scChart').setAttribute('aria-label', `Marks per round over ${plural(pts.length, 'match')}. Rolling ${S.win}-match MPR now ${lastR.toFixed(2)}.`);
   $('scNote').textContent = `Dots are single matches; the red line averages the last ${S.win}. Every mark counts, on closed numbers too.`;
+}
+
+// ---------- Training (spec 008) ----------
+function trainValue(drillId, o, v) {
+  if (v === null || v === undefined) return '–';
+  if (drillId === 'atc') return o.style === 'three' ? `${v.toFixed(1)} hits` : `${v.toFixed(1)} darts`;
+  if (drillId === 'bobs27') return `${Math.round(v)} pts`;
+  if (drillId === 'c121') return `${Math.round(v)}`;
+  if (drillId === 'doubles' || drillId === 'target') return `${v.toFixed(1)}%`;
+  return v.toFixed(2);
+}
+const pctOf = (h, n) => n ? Math.round(100 * h / n) + '%' : '–';
+function renderTrain(all) {
+  const groups = TrainStats.groups(all);
+  // FR-002: open on the latest attempt's drill and variant; keep the choice while it exists
+  let g = groups.find(x => x.drillId === S.tDrill);
+  if (!g) { const l = TrainStats.latest(all); g = groups.find(x => x.drillId === l.drillId); S.tDrill = g.drillId; S.tVar = l.variant; }
+  if (!g.variants.some(v => v.key === S.tVar)) {
+    const l = all.filter(e => e.drillId === g.drillId).pop(); S.tVar = l.variant;
+  }
+  $('stDrills').innerHTML = groups.map(x => `<button class="chip" data-td="${x.drillId}" aria-pressed="${x.drillId === S.tDrill}">${esc(x.name)}</button>`).join('');
+  $('stVars').hidden = g.variants.length < 2 && !g.variants[0].label;
+  $('stVars').innerHTML = g.variants.map(v => `<button class="chip" data-tv="${esc(v.key)}" aria-pressed="${v.key === S.tVar}">${esc(v.label || 'Standard')} (${v.count})</button>`).join('');
+  const list = all.filter(e => e.drillId === S.tDrill && e.variant === S.tVar), s = TrainStats.summary(list), o = Drills.options(list[0].match);
+  const tile = (v, label) => `<div><b>${v}</b><span>${label}</span></div>`;
+  $('stFigures').innerHTML = tile(s.count, s.count === 1 ? 'attempt' : 'attempts') + tile(esc(s.best.match.summary.text), `best, ${when(s.best.date)}`) +
+    tile(trainValue(S.tDrill, o, s.recent), s.count > 10 ? 'average, last 10' : 'average') + tile(esc(s.last.match.summary.text), `last, ${when(s.last.date)}`);
+  drawTrain(list, s, o);
+  $('stMore').innerHTML = trainMore(list, o);
+}
+function drawTrain(list, s, o) {
+  if ($('sTrain').hidden) return;
+  $('stWin').innerHTML = [5, 10, 20].map(w => `<button data-w="${w}" aria-pressed="${w === S.win}" aria-label="Rolling average over ${w} attempts">${w}</button>`).join('');
+  const pts = list.slice(-MAX_POINTS).map(e => ({ t: e.date, v: e.value }));
+  const roll = Stats.rolling(pts.map(p => p.v), S.win).map((v, i) => ({ t: pts[i].t, v })), lastR = roll[roll.length - 1].v;
+  const lower = s.better === 'lower';
+  chart($('stChart'), 160, [
+    { points: pts, kind: 'dots', color: getComputedStyle(document.body).color },
+    { points: roll, kind: 'line', color: '#d8322b', label: `Last ${S.win}: ${+lastR.toFixed(S.tDrill === 's99' ? 2 : 1)}` },
+  ], pts[0].t, pts[pts.length - 1].t + (pts.length === 1 ? 1 : 0), 4);
+  $('stChart').setAttribute('aria-label', `Score over ${plural(pts.length, 'attempt')}. Rolling ${S.win}-attempt average now ${trainValue(S.tDrill, o, lastR)}; ${lower ? 'lower' : 'higher'} is better.`);
+  $('stNote').textContent = `Dots are single attempts; the red line averages the last ${S.win}. ${lower ? 'Lower is better.' : 'Higher is better.'}`;
+}
+// FR-004: figures specific to each drill
+function trainMore(list, o) {
+  const x = TrainStats.extras(list), tile = (v, label) => `<div><b>${v}</b><span>${label}</span></div>`;
+  const tiles = t => `<div class="stats">${t}</div>`;
+  const rateTable = (rows, head) => `<table class="sumt"><tr><th>${head}</th><th>Darts</th><th>Hits</th><th>Hit rate</th></tr>${
+    rows.map(r => `<tr><td>${esc(r.label)}</td><td>${r.darts}</td><td>${r.hits}</td><td><b>${pctOf(r.hits, r.darts)}</b></td></tr>`).join('')}</table>`;
+  switch (S.tDrill) {
+    case 'atc':
+      if (x.perNumber) {
+        const weak = x.perNumber.slice().sort((a, b) => a.pct - b.pct || a.darts - b.darts).slice(0, 3).map(r => r.label);
+        const cells = x.perNumber.map(r => `<li class="${r.pct >= 2 / 3 ? 'h2' : r.pct === 0 ? 'h0' : ''}${weak.includes(r.label) ? ' w' : ''}"><b>${r.label}</b><span>${pctOf(r.hits, r.darts)}</span></li>`).join('');
+        return `<span class="lab">Hit rate on each number</span>` + tiles(tile(pctOf(x.hits, x.darts), `of ${plural(x.darts, 'dart')} hit`)) +
+          `<ul class="pern pct" aria-label="Hit rate on each number">${cells}</ul><p class="sub">Weakest: ${weak.join(', ')} (outlined).</p>`;
+      }
+      return tiles(tile(x.dartsPerNumber.toFixed(2), list.length > 10 ? 'darts per number, last 10' : 'darts per number'));
+    case 'bobs27':
+      return tiles(tile(`${x.completed} of ${x.of}`, `completed without a bust (${pctOf(x.completed, x.of)})`) +
+        (x.bustRound ? tile(x.bustRound.toFixed(1), 'average bust round') : ''));
+    case 'c121':
+      return tiles(tile(pctOf(x.finished, x.of), `finished, ${x.finished} of ${plural(x.of, 'attempt')}`) + tile(x.highest, 'highest target reached'));
+    case 'doubles':
+      return tiles(tile(pctOf(x.hits, x.darts), `hit, ${x.hits} of ${plural(x.darts, 'dart')}`)) +
+        (x.perDouble.length > 1 ? rateTable(x.perDouble, 'Double') : '');
+    case 'target': {
+      let t = tiles(tile(pctOf(x.hits, x.darts), `hit, ${x.hits} of ${plural(x.darts, 'dart')}`));
+      if (x.taps) t += `<p class="sub">${x.miss < 2 ? 'Your tapped darts centre on the target.' : `On average you miss ${x.miss.toFixed(0)} mm towards ${x.clock} o'clock.`} Typical distance from the target: ${x.spread.toFixed(0)} mm, from ${plural(x.taps, 'tapped dart')}.</p>`;
+      else t += '<p class="sub">Use Board entry during the drill to see which way you miss.</p>';
+      return t;
+    }
+    case 's99': {
+      const m10 = Stats.aggregate(myEntries().slice(-10).map(e => e.s)).avg3;
+      return tiles(tile(f1(x.avg3), 'average, all attempts') + (m10 !== null && m10 !== undefined ? tile(f1(m10), 'match average, last 10') : ''));
+    }
+  }
+  return '';
 }
 
 // ---------- Trend charts (T012, FR-020, FR-023) ----------
@@ -298,16 +382,19 @@ $('mdBtns').addEventListener('click', async e => {
 // ---------- Doubles (T016, FR-030) ----------
 function renderDoubles() {
   const ms = S.matches.filter(m => m.status === 'finished');
-  const b = Stats.doublesBreakdown(ms, S.pid), used = b.rows.filter(r => r.attempts);
+  document.querySelectorAll('#sDblSrc [data-src]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.src === S.dblSrc)));
+  const b = Stats.doublesBreakdown(ms, S.pid, { source: S.dblSrc }), used = b.rows.filter(r => r.attempts);
+  const from = { all: 'from matches entered dart by dart and from drills', matches: 'from matches entered dart by dart', training: 'from drills' }[S.dblSrc];
   const total = used.reduce((a, r) => a + r.attempts, 0), hits = used.reduce((a, r) => a + r.hits, 0);
   if (!used.length) {
     $('sDbl').innerHTML = '';
-    $('sDblNote').textContent = b.perDartVisits
-      ? 'No darts at a double yet in matches entered dart by dart.'
+    $('sDblNote').textContent = S.dblSrc === 'training'
+      ? 'No darts at a double in drills yet. Bob\'s 27, Doubles practice, Around the clock (doubles only), target practice at a double and 121 checkout all count.'
+      : b.perDartVisits || b.trainingDarts ? 'No darts at a double yet in matches entered dart by dart.'
       : 'This breakdown needs darts entered one by one. In a match, choose Per dart or Board to enter each dart; visit totals don\'t say which double was aimed at.';
     return;
   }
-  $('sDblNote').textContent = `${nameOf(S.pid)} hit ${pct(hits / total)} of ${plural(total, 'dart')} at a double, from matches entered dart by dart. ` +
+  $('sDblNote').textContent = `${nameOf(S.pid)} hit ${pct(hits / total)} of ${plural(total, 'dart')} at a double, ${from}. ` +
     (b.weakest.length ? 'The weakest doubles with at least 10 attempts are marked.' : 'Doubles with at least 10 attempts are ranked, weakest first.');
   const ranked = used.filter(r => r.attempts >= 10).sort((a, c) => a.pct - c.pct || c.attempts - a.attempts);
   const few = used.filter(r => r.attempts < 10).sort((a, c) => c.attempts - a.attempts);
@@ -402,6 +489,14 @@ $('sTabs').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) retu
 $('sPlayers').onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; S.pid = b.dataset.p; S.shown = PAGE; render(); };
 $('sBots').onclick = () => { S.bots = !S.bots; render(); };
 $('sGame').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; S.game = b.dataset.g; S.gamePicked = true; render(); };
+$('sDblSrc').onclick = e => { const b = e.target.closest('[data-src]'); if (!b) return; S.dblSrc = b.dataset.src; render(); };
+$('stDrills').onclick = e => { const b = e.target.closest('[data-td]'); if (!b) return; S.tDrill = b.dataset.td; S.tVar = null; render(); };
+$('stVars').onclick = e => { const b = e.target.closest('[data-tv]'); if (!b) return; S.tVar = b.dataset.tv; render(); };
+$('stWin').onclick = e => {
+  const b = e.target.closest('[data-w]'); if (!b) return;
+  S.win = +b.dataset.w; Store.meta.set('statsWindow', S.win).catch(() => {});
+  render();
+};
 $('scWin').onclick = e => {
   const b = e.target.closest('[data-w]'); if (!b) return;
   S.win = +b.dataset.w; Store.meta.set('statsWindow', S.win).catch(() => {});

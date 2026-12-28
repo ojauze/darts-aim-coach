@@ -44,11 +44,12 @@ var Drills = (function () {
   // ---------- Around the clock ----------
   // 1, 2 … 20, then the bull. Variants: any segment, doubles only, trebles only. Skip-ahead (any segment only):
   // a double of the target moves 2 on, a treble 3, never past the bull.
+  // Style 'three' (004 addition): exactly three darts at each number and the bull, 63 darts; the score is hits.
   var atc = {
     id: 'atc', name: 'Around the clock',
-    summary: 'Hit 1 to 20 in order, then the bull. Score: darts needed, fewer is better.',
-    defaults: { variant: 'any', skip: false },
-    init: function () { return { idx: 0, darts: 0 }; },
+    summary: 'Hit 1 to 20 in order, then the bull. Score: fewest darts, or hits with 3 darts per number.',
+    defaults: { variant: 'any', skip: false, style: 'fewest' },
+    init: function (o) { return o.style === 'three' ? { idx: 0, darts: 0, inRound: 0, hits: 0, per: [] } : { idx: 0, darts: 0 }; },
     regions: function (idx, o) {
       if (idx >= 20) return o.variant === 'D' ? [{ ring: 'DB', n: 50 }] : [{ ring: 'SB', n: 25 }, { ring: 'DB', n: 50 }];
       var n = idx + 1;
@@ -58,6 +59,11 @@ var Drills = (function () {
     },
     step: function (st, d, o) {
       st.darts++;
+      if (o.style === 'three') {
+        if (hitsAny(d, atc.regions(st.idx, o))) { st.hits++; st.per[st.idx] = (st.per[st.idx] || 0) + 1; }
+        if (++st.inRound === 3) { st.inRound = 0; if (st.per[st.idx] === undefined) st.per[st.idx] = 0; st.idx++; }
+        return;
+      }
       if (!hitsAny(d, atc.regions(st.idx, o))) return;
       if (st.idx >= 20) { st.idx = 21; return; }
       var jump = o.skip && o.variant === 'any' ? (d.ring === 'D' ? 2 : d.ring === 'T' ? 3 : 1) : 1;
@@ -69,8 +75,17 @@ var Drills = (function () {
       var label = idx >= 20 ? 'Bull' : (o.variant === 'any' ? '' : o.variant) + (idx + 1);
       return { label: label, regions: regions };
     },
-    progress: function (st) { return (st.idx >= 20 ? 'Last: the bull' : 'Number ' + (st.idx + 1) + ' of 20, then the bull') + ' · ' + plural(st.darts, 'dart'); },
-    score: function (st) { return { value: st.darts, better: 'lower', text: plural(st.darts, 'dart'), detail: {} }; },
+    progress: function (st, o) {
+      var where = st.idx >= 20 ? 'Last: the bull' : 'Number ' + (st.idx + 1) + ' of 20, then the bull';
+      if (o.style === 'three') return where + ' · dart ' + Math.min(st.inRound + 1, 3) + ' of 3 · ' + plural(st.hits, 'hit');
+      return where + ' · ' + plural(st.darts, 'dart');
+    },
+    score: function (st, o) {
+      if (o.style === 'three') {
+        return { value: st.hits, better: 'higher', text: st.hits + ' of ' + st.darts + ' · ' + pct(st.hits, st.darts) + '%', detail: { hits: st.hits, darts: st.darts, per: st.per.slice() } };
+      }
+      return { value: st.darts, better: 'lower', text: plural(st.darts, 'dart'), detail: {} };
+    },
   };
 
   // ---------- Bob's 27 ----------
@@ -250,7 +265,7 @@ var Drills = (function () {
   function variantKey(a) {
     var o = optsOf(a);
     switch (a.drillId) {
-      case 'atc': return o.variant + (o.skip && o.variant === 'any' ? '+skip' : '');
+      case 'atc': return o.style === 'three' ? 'three:' + o.variant : o.variant + (o.skip && o.variant === 'any' ? '+skip' : '');
       case 'c121': return String(o.attempts);
       case 'doubles': return o.target + ':' + o.n;
       case 'target': return o.target + ':' + o.n;
@@ -258,7 +273,10 @@ var Drills = (function () {
     }
   }
   function variantLabel(drillId, key) {
-    if (drillId === 'atc') return { any: 'Any segment', D: 'Doubles only', T: 'Trebles only', 'any+skip': 'Any segment, skip-ahead' }[key] || key;
+    if (drillId === 'atc') {
+      var three = key.indexOf('three:') === 0, hit = { any: 'any segment', D: 'doubles only', T: 'trebles only', 'any+skip': 'any segment, skip-ahead' }[three ? key.slice(6) : key];
+      return hit ? (three ? '3 darts per number, ' : 'Fewest darts, ') + hit : key;
+    }
     if (drillId === 'c121') return key + ' attempts';
     if (drillId === 'doubles' || drillId === 'target') { var p = key.split(':'); return (p[0] === 'random' ? 'Random doubles' : p[0]) + ', ' + p[1] + ' darts'; }
     return '';
@@ -278,11 +296,30 @@ var Drills = (function () {
     return b;
   }
 
+  // Spec 008 FR-005: the darts of an attempt aimed at one double or the bull, [{ target: 'D16' | 'Bull', hit }].
+  // A dart counts when the drill's target is exactly one double or the bull; in 121 checkout, when the
+  // remaining score could be finished with one double (2–40 even, or 50), as in matches (005).
+  function doubleDarts(a) {
+    var d = BY[a.drillId]; if (!d) return [];
+    var o = optsOf(a), st = d.init(o), out = [];
+    a.events.forEach(function (ev) {
+      var t = null;
+      if (d.id === 'c121') t = st.rem === 50 ? 'Bull' : st.rem >= 2 && st.rem <= 40 && st.rem % 2 === 0 ? 'D' + st.rem / 2 : null;
+      else if (!d.done(st, o)) {
+        var rg = d.target(st, o).regions;
+        if (rg.length === 1 && (rg[0].ring === 'D' || rg[0].ring === 'DB')) t = rg[0].ring === 'DB' ? 'Bull' : 'D' + rg[0].n;
+      }
+      if (t) out.push({ target: t, hit: same(ev, parse(t)) });
+      d.step(st, ev, o);
+    });
+    return out;
+  }
+
   return {
     DRILLS: DRILLS, get: function (id) { return BY[id]; }, DOUBLES: DOUBLES, aimPoint: aimPoint, code: code, parse: parse,
     newAttempt: newAttempt, replay: replay, add: add, undo: undo, options: optsOf,
     done: call('done'), target: call('target'), progress: call('progress'), score: scoreOf,
-    summarize: summarize, variantKey: variantKey, variantLabel: variantLabel, isBetter: isBetter, attemptsOf: attemptsOf, best: best,
+    summarize: summarize, doubleDarts: doubleDarts, variantKey: variantKey, variantLabel: variantLabel, isBetter: isBetter, attemptsOf: attemptsOf, best: best,
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Drills;

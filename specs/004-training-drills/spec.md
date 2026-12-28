@@ -1,6 +1,6 @@
 # 004: Training drills
 
-**Status:** Implemented 2026-12-28: six drills in the Train tab, checked on iPhone. [Plan](plan.md), [tasks](tasks.md)
+**Status:** Implemented 2026-12-28: six drills in the Train tab, checked on iPhone. Around the clock "3 darts per number" mode added 2026-12-28, iPhone check pending. [Plan](plan.md), [tasks](tasks.md)
 **Feature set:** Play & Train
 **Priority:** P2
 **Depends on:** per-dart entry (000/001), stats (005)
@@ -25,7 +25,10 @@ Structured solo practice with scores you can compare over time, as offered by Da
   - doubles only;
   - trebles only.
   - **Skip-ahead** option, off by default: a double of the target moves 2 numbers on, a treble 3. Moving past 20 goes to the bull.
-- **Score:** darts needed to finish (lower is better).
+- **Modes** (added 2026-12-28):
+  - **Fewest darts** (default): stay on a number until it is hit. **Score:** darts needed to finish (lower is better).
+  - **3 darts per number:** exactly three darts at each number from 1 to 20, then three at the bull, hit or not: 21 rounds, 63 darts. Skip-ahead does not apply. **Score:** hits out of 63, with the hit rate (higher is better).
+  - Each mode and hit option has its own bests and trends.
 
 ### Bob's 27
 - **Rules:** start on 27 points. Round k (k = 1 … 20) is three darts at Dk; the bull is round 21.
@@ -60,6 +63,8 @@ Structured solo practice with scores you can compare over time, as offered by Da
 3. **Given** Around the clock with target 7, **when** I hit S8, **then** the target stays 7 and the dart is counted.
 4. **Given** 121 checkout on target 121, **when** I check out in 6 darts, **then** the next target is 122.
 5. **Given** a finished drill, **when** I open its page, **then** I see this score, my best, and a sparkline of my last 20 attempts.
+6. **Given** Around the clock, 3 darts per number, with 9 darts missed at 1, 2 and 3, **when** I throw three darts at 4 and hit only the second, **then** the target becomes 5 and my score is 1 hit.
+7. **Given** Around the clock, 3 darts per number, **when** I hit 5 with my first dart, **then** the target stays 5 until my third dart.
 
 ## Functional requirements
 
@@ -68,7 +73,7 @@ Structured solo practice with scores you can compare over time, as offered by Da
 - **FR-003** Undo works within a drill, as in 001 FR-014.
 - **FR-004** Every finished attempt is saved with its date, drill, variant, score and darts (005).
 - **FR-005** An abandoned drill is not saved, after confirmation.
-- **FR-006** Target practice with tap entry can send its landing points to the aim coach as aimed darts. This needs spec 008 (aim fit for any target) and is off until 008 is accepted.
+- **FR-006** Target practice with tap entry can send its landing points to the aim coach as aimed darts. This needs an aim fit for any target (proposed as spec 009) and is off until that spec is accepted.
 
 ## Out of scope
 
@@ -78,3 +83,7 @@ Structured solo practice with scores you can compare over time, as offered by Da
 
 1. **Around the clock:** one number per hit by default; skip-ahead (double +2, treble +3) is an option.
 2. **121 checkout:** up 1 on success, down 1 on failure, kept between 121 and 170.
+
+## Decisions (2026-12-28)
+
+3. **Around the clock, 3 darts per number:** a second mode, scored as hits out of 63 (not weighted points), so the per-number hit rate is comparable. Its stats are in spec 008.

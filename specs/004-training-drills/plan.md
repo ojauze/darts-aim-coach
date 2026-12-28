@@ -14,7 +14,7 @@
 |---|---|
 | §1 Oche use | Big target name, highlighted region, keypad always visible; one tap per dart |
 | §4 Correct rules | Every drill is a pure rules module with tests from the spec's scenarios; Bob's 27 maximum (1,437) is asserted |
-| §5 Feature sets apart | FR-006 (darts to the aim coach) stays off until spec 008 is accepted |
+| §5 Feature sets apart | FR-006 (darts to the aim coach) stays off until spec 009 is accepted |
 
 ## Design
 
@@ -90,3 +90,11 @@ Finished attempts go in the existing `matches` store with `game: 'drill'`, `dril
 - **Drill trends (005 FR-021)** are shown on the finish screen (last 20 attempts of the same drill and options), and bests in the drill list, not as a new Stats screen. The Stats history lists drills with their own score.
 - **Entry.** Per dart or Board, as in 001, remembered between drills. Visit totals are not offered: drills need each dart.
 - **Abandoned attempts** are never written to the matches store; Stop clears `meta.currentDrill` after confirmation.
+
+## Addition: Around the clock, 3 darts per number (2026-12-28)
+
+- **Option** `opts.style`: `'fewest'` (default, so older attempts replay unchanged) or `'three'`.
+- **State** in three mode: `idx` (number, 20 = bull), `inRound` (0–2), `hits`, `per[21]` hits per number. Every third dart moves `idx` on; the drill is done after round 21.
+- **Score:** `{ value: hits, better: 'higher', text: '38 of 63 · 60%' }`, with `detail.per` for the finish screen and spec 008.
+- **Variant key:** `three:any`, `three:D`, `three:T` (older keys `any`, `D`, `T`, `any+skip` keep their meaning). Labels: "3 darts per number, any segment" and so on.
+- **Setup screen:** a Mode choice above Hit; Skip-ahead is hidden in three mode.

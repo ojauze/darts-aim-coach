@@ -219,5 +219,52 @@ test('T008: attempts and bests per player, drill and variant', () => {
   assert.equal(Dr.attemptsOf(ms, 'p', 'atc').length, 3);
   assert.equal(Dr.best([]), null);
   assert.equal(ms[2].summary.variant, 'D');
-  assert.equal(Dr.variantLabel('atc', 'any+skip'), 'Any segment, skip-ahead');
+  assert.equal(Dr.variantLabel('atc', 'any+skip'), 'Fewest darts, any segment, skip-ahead');
+});
+
+// ---------- Around the clock, 3 darts per number (004 addition, T018) ----------
+test('AS-6: 3 darts per number, three darts at 4 with one hit move on to 5; score is hits', () => {
+  const miss9 = Array(9).fill(M);
+  const { a, st } = play('atc', { style: 'three' }, [...miss9, M, S(4), M]);
+  assert.equal(Dr.target(a, st).label, '5');
+  assert.equal(Dr.score(a, st).value, 1);
+  assert.equal(Dr.score(a, st).better, 'higher');
+});
+
+test('AS-7: 3 darts per number, a first-dart hit keeps the target until the third dart', () => {
+  const pre = Array(12).fill(M);
+  let { a, st } = play('atc', { style: 'three' }, [...pre, S(5)]);
+  assert.equal(Dr.target(a, st).label, '5');
+  Dr.add(a, T(5)); st = Dr.replay(a);
+  assert.equal(Dr.target(a, st).label, '5');
+  Dr.add(a, M); st = Dr.replay(a);
+  assert.equal(Dr.target(a, st).label, '6');
+  assert.equal(st.per[4], 2);
+});
+
+test('3 darts per number: 63 darts end it, the bull round counts either bull, skip-ahead is ignored', () => {
+  const darts = [];
+  for (let n = 1; n <= 20; n++) darts.push(n % 2 ? Dd(n) : S(n), M, M);
+  darts.push(SB, DB, M);
+  const { a, st } = play('atc', { style: 'three', skip: true }, darts);
+  assert.ok(Dr.done(a, st));
+  const s = Dr.score(a, st);
+  assert.equal(s.value, 22); assert.equal(s.text, '22 of 63 · 34.9%');
+  assert.equal(st.per.length, 21); assert.equal(st.per[20], 2);
+  assert.equal(Dr.add(a, S(1)).error.code, 'finished');
+  // doubles only: the bull round is the bull itself
+  const d = play('atc', { style: 'three', variant: 'D' }, [...Array(60).fill(M), SB, DB, DB]);
+  assert.equal(Dr.score(d.a, d.st).value, 2);
+});
+
+test('3 darts per number: variant keys and labels; older attempts keep theirs', () => {
+  const key = o => Dr.variantKey({ drillId: 'atc', opts: o });
+  assert.equal(key({}), 'any'); assert.equal(key({ skip: true }), 'any+skip'); assert.equal(key({ variant: 'D' }), 'D');
+  assert.equal(key({ style: 'three' }), 'three:any'); assert.equal(key({ style: 'three', skip: true }), 'three:any');
+  assert.equal(key({ style: 'three', variant: 'T' }), 'three:T');
+  assert.equal(Dr.variantLabel('atc', 'three:any'), '3 darts per number, any segment');
+  assert.equal(Dr.variantLabel('atc', 'three:D'), '3 darts per number, doubles only');
+  assert.equal(Dr.variantLabel('atc', 'any'), 'Fewest darts, any segment');
+  const p = play('atc', { style: 'three' }, [S(1)]);
+  assert.match(Dr.progress(p.a, p.st), /^Number 1 of 20, then the bull · dart 2 of 3 · 1 hit$/);
 });

@@ -81,7 +81,7 @@ Both sets use one shared list of local players, so each player's σ is available
 
 1. **Skill-aware checkouts:** with the player's spread σ, the advisor can rank routes by the chance of finishing, not just by convention. See [003](003-checkout-advisor/spec.md).
 2. **Realistic bot:** the bot aims like a player and lands with Gaussian spread, so its averages and misses look human. See [006](006-dartbot/spec.md).
-3. **Games calibrate your σ:** every game dart has a known target, so games could keep the skill estimate current without a separate session at the bull. This needs the EM fit extended to any aim point. Not specced yet: proposed as spec 008. Target practice (004 FR-006) would send its tapped darts here; that stays off until 008 is accepted.
+3. **Games calibrate your σ:** every game dart has a known target, so games could keep the skill estimate current without a separate session at the bull. This needs the EM fit extended to any aim point. Not specced yet: proposed as spec 009. Target practice (004 FR-006) would send its tapped darts here; that stays off until 009 is accepted.
 
 ## Sources
 - [DartCounter (App Store)](https://apps.apple.com/us/app/dartcounter/id999533915), [dartcounter.net](https://dartcounter.net)

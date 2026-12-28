@@ -16,7 +16,7 @@ The **Play** tab scores X01 matches (101 to 1001) for one to four players on one
 
 The **Stats** tab shows each player's averages, first 9, checkout percentage and big visits, a trend chart of the 3-dart average with a rolling 5, 10 or 20-match line, the aim-coach spread σ on the same time axis, personal records, a match history with each leg's visits, and a hit rate for every double (from darts entered one by one). History exports as CSV or a full JSON backup, and can be imported or deleted.
 
-The **Train** tab has six solo drills, each with one score to beat: Around the clock (any segment, doubles or trebles, optional skip-ahead), Bob's 27, 121 checkout, doubles practice (one double or random), target practice (tap where darts land to see which way you miss) and Scoring 99. The target is named in large type and lit up on the board, Undo works, a drill in progress survives closing the app, and the finish screen shows your best and a chart of your last 20 attempts. Finished drills appear in the Stats history.
+The **Train** tab has six solo drills, each with one score to beat: Around the clock (fewest darts, or 3 darts per number scored in hits; any segment, doubles or trebles; optional skip-ahead), Bob's 27, 121 checkout, doubles practice (one double or random), target practice (tap where darts land to see which way you miss) and Scoring 99. The target is named in large type and lit up on the board, Undo works, a drill in progress survives closing the app, and the finish screen shows your best and a chart of your last 20 attempts. Finished drills appear in the Stats history, and **Stats › Overview › Training** shows each drill's attempts, best, recent average, trend chart and its own figures (Bob's 27 completion, 121 finish rate, hit rate per number, miss direction…). The **Doubles** screen counts darts at a double from matches and drills, with a choice of All, Matches or Training.
 
 **Voice calls** (in X01 match setup, or the Match menu during a game) call each visit aloud in French with the device's own voice: "Cent quarante !", "Pas de score", "Jeu, et la manche !", and optionally what a player has left when they can finish ("Anna, il vous reste trente-deux"). Pick the voice and speed and try it with Test. Calls are off by default, also show on screen, and need no network. On iPhone, a French voice can be added in Settings › Accessibility › Spoken Content › Voices.
 
@@ -63,6 +63,7 @@ On Android, Chrome offers **Install app** from its menu.
 | `js/bot-levels.js` | The spread for each Dartbot level, written by `tools/calibrate-bot.js` |
 | `tools/calibrate-bot.js` | Calibrates the Dartbot levels by simulating legs (Node only, not shipped) |
 | `js/drills.js` | Training drill rules: Around the clock, Bob's 27, 121 checkout, doubles, target practice, Scoring 99 (no screen code) |
+| `js/train-stats.js` | Training stats: per-drill figures from finished attempts (spec 008, no screen code) |
 | `js/train-ui.js` | Train tab: drill picker, setup, drill screen, finish screen, and the checkout reference table |
 | `tests/` | Node tests for the aim engine, the X01 and Cricket rules, checkout routes, the stats maths and storage; `tests/fixtures/` holds the published checkout chart the routes are compared with |
 | `specs/` | Specs, plans and tasks (spec-driven development) |
@@ -75,7 +76,7 @@ Saved data lives on the device in IndexedDB (database `aim-coach`). Data saved b
 
 ## Updating
 
-Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js` (currently `aim-coach-v12`) to a new name.
+Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js` (currently `aim-coach-v13`) to a new name.
 
 ## Checks
 

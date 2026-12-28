@@ -25,4 +25,10 @@ From [plan.md](plan.md). **[P]** marks tasks that can run in parallel within the
 ## Phase 4: integration
 - [x] **T015** Service worker files and cache bump; README; set this spec to **Implemented**. *Done 2026-12-28: cache v9 with `js/drills.js`, README updated, spec set to Implemented after T016.*
 - [x] **T016** On iPhone: play one full Bob's 27 and one 121 session; check resume after closing the app. *Checked on the owner's iPhone 2026-12-28 (commit 94d2e1e): all fine.*
-- [x] **T017** FR-006 stays off. Add a note in `features.md` that it waits for spec 008. *Done: note added in features.md.*
+- [x] **T017** FR-006 stays off. Add a note in `features.md` that it waits for spec 008 (renumbered 009 on 2026-12-28, when 008 became training stats). *Done: note added in features.md.*
+
+## Addition: Around the clock, 3 darts per number (2026-12-28)
+- [x] **T018** Tests: AS-6, AS-7, a full 63-dart attempt, the bull round, variant keys and labels; older attempts unchanged.
+- [x] **T019** Implement the mode in `js/drills.js`.
+- [x] **T020** Setup screen Mode choice; progress line and finish screen (per-number hits).
+- [ ] **T021** On iPhone: play one attempt in each mode.
