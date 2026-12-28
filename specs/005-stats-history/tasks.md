@@ -33,3 +33,9 @@ From [plan.md](plan.md). **[P]** marks tasks that can run in parallel within the
 - [x] **T019** Add `js/stats.js` and `js/stats-ui.js` to the service worker; bump `CACHE`. `CACHE` is now `aim-coach-v5`.
 - [x] **T020** Seed 120 fake matches in a dev-only helper; check the Stats tab stays smooth at 375 × 667. **Deviation:** no helper ships in the app. The 120 matches were generated in the browser console during the check (per-dart, two players, eight against a bot, eight aim sessions); the tab stayed smooth at 375 × 667 and every figure matched an independent replay.
 - [x] **T021** Set this spec to **Implemented**; deploy; check on iPhone. Deployed 2026-12-28 (commit 0c69c01); checked on the owner's iPhone 2026-12-28.
+
+## Addition: protecting the data (2026-12-28)
+- [x] **T022** Ask for persistent storage on start (`navigator.storage.persist()`); show the result in "Your data" (FR-042).
+- [x] **T023** Keep `meta.lastBackup` when a full backup is copied or shown; reminder with "Back up now" and "Not now" (7 days, `meta.backupSnooze`) (FR-043, AS-7).
+- [x] **T024** Tests for the reminder rule; browser check; cache bump. *`Stats.backupDue` test (AS-7); checked in the browser at 375 × 667; cache `aim-coach-v14`. The desktop preview browser refused persistent storage, so "Your data" showed the warning there.*
+- [ ] **T025** On iPhone: check "Your data" says the storage is kept, and that the reminder appears and goes.

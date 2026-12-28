@@ -76,7 +76,7 @@ Saved data lives on the device in IndexedDB (database `aim-coach`). Data saved b
 
 ## Updating
 
-Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js` (currently `aim-coach-v13`) to a new name.
+Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js` (currently `aim-coach-v14`) to a new name.
 
 ## Checks
 

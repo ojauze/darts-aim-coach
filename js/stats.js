@@ -198,6 +198,16 @@ var Stats = (function () {
     return { rows: rows, weakest: weakest, perDartVisits: perDartVisits, trainingDarts: trainingDarts };
   }
 
+  // ---------- Backup reminder (FR-043) ----------
+  // o: { finished: count of finished matches and drills, newest: latest finish time, lastBackup, snoozeUntil, now }
+  var DAY = 864e5;
+  function backupDue(o) {
+    if (o.finished < 5) return false;
+    if (o.snoozeUntil && o.now < o.snoozeUntil) return false;
+    if (!o.lastBackup) return true;
+    return o.now - o.lastBackup > 30 * DAY && o.newest > o.lastBackup;
+  }
+
   // ---------- CSV export (FR-040) ----------
   function dartText(d) { return d.ring === 'M' ? 'M' : d.ring === 'SB' || d.ring === 'DB' ? d.ring : d.ring + d.n; }
   function csvCell(v) { v = v === null || v === undefined ? '' : String(v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
@@ -224,7 +234,7 @@ var Stats = (function () {
     VERSION: VERSION, TARGETS: TARGETS, bandOf: bandOf,
     summarize: summarize, cricketEntriesFor: cricketEntriesFor, cricketRecords: cricketRecords, playerSummary: playerSummary, summaryOf: summaryOf, isStale: isStale, entriesFor: entriesFor, aggregate: aggregate,
     computeRecords: computeRecords, isNewRecord: isNewRecord, rolling: rolling,
-    doublesBreakdown: doublesBreakdown, toCSV: toCSV, dartText: dartText,
+    doublesBreakdown: doublesBreakdown, backupDue: backupDue, toCSV: toCSV, dartText: dartText,
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = Stats;

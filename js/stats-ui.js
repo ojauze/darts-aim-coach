@@ -6,6 +6,7 @@ const S = {
   ready: false, players: [], matches: [], sessions: [], pid: null,
   screen: 'overview', win: 5, bots: true, shown: PAGE, open: null, game: 'x01', // game: spec 002, the overview's game
   tDrill: null, tVar: null, dblSrc: 'all', // spec 008: Training drill and variant; Doubles source
+  lastBackup: null, snoozeUntil: null, kept: null, // spec 005 FR-042, FR-043
 };
 const nameOf = id => { const p = S.players.find(p => p.id === id); return p ? p.name : 'Deleted player'; };
 const isBotMatch = m => m.playerIds.some(id => { const p = S.players.find(p => p.id === id); return p && p.isBot; });
@@ -23,9 +24,11 @@ const onStats = () => Router.current() === 'stats';
 // ---------- Loading (T009, T010) ----------
 async function load() {
   await Store.opened;
-  const [players, matches, sessions, cur, win] = await Promise.all([
+  const [players, matches, sessions, cur, win, lastBackup, snooze, kept] = await Promise.all([
     Store.players.list(), Store.all('matches'), Store.all('sessions'), Store.currentPlayer(), Store.meta.get('statsWindow'),
+    Store.meta.get('lastBackup'), Store.meta.get('backupSnooze'), Store.keeping,
   ]);
+  S.lastBackup = lastBackup || null; S.snoozeUntil = snooze || null; S.kept = kept;
   S.players = players; S.matches = matches; S.sessions = sessions;
   if ([5, 10, 20].includes(win)) S.win = win;
   // T009: summaries from an older version (or from before 005) are recomputed once and saved back
@@ -66,6 +69,7 @@ const myTraining = () => window.TrainStats ? TrainStats.entries(S.matches, S.pid
 function render() {
   $('sLoading').hidden = S.ready;
   if (!S.ready) return;
+  renderBackup();
   const humans = S.players.filter(p => !p.isBot);
   $('sPlayers').hidden = humans.length < 2;
   $('sPlayers').innerHTML = humans.map(p => `<button class="chip" data-p="${p.id}" aria-pressed="${p.id === S.pid}">${esc(p.name)}</button>`).join('');
@@ -403,6 +407,39 @@ function renderDoubles() {
     (few.length ? `<tr class="gap"><td colspan="4">Fewer than 10 darts${ranked.length ? '' : ' each'}: too few to judge</td></tr>` + few.map(row).join('') : '');
 }
 
+// ---------- Protecting the data (FR-042, FR-043) ----------
+function finishedInfo() {
+  const done = S.matches.filter(m => m.status === 'finished');
+  return { finished: done.length, newest: done.reduce((a, m) => Math.max(a, m.finishedAt || m.createdAt || 0), 0) };
+}
+function renderBackup() {
+  const f = finishedInfo(), due = Store.persistent && Stats.backupDue(Object.assign({ lastBackup: S.lastBackup, snoozeUntil: S.snoozeUntil, now: Date.now() }, f));
+  $('sBackup').hidden = !due;
+  if (due) $('sBackupText').textContent = S.lastBackup
+    ? `Your history is only on this device, and your last backup was ${when(S.lastBackup)}. Copy a fresh one to keep it safe.`
+    : `Your history (${f.finished} finished matches and drills) is only on this device. Copy a backup to keep it safe.`;
+  const keep = S.kept === true ? 'The browser keeps this storage: it won\'t be cleared on its own.'
+    : S.kept === false ? 'The browser may clear this storage if space runs low or the app goes unused, so keep a backup.'
+    : '';
+  $('sKeep').textContent = [keep, `Last full backup: ${S.lastBackup ? when(S.lastBackup, true) : 'never'}.`].filter(Boolean).join(' ');
+}
+function backedUp() {
+  S.lastBackup = Date.now(); S.snoozeUntil = null;
+  Store.meta.set('lastBackup', S.lastBackup).catch(() => {});
+  Store.meta.set('backupSnooze', null).catch(() => {});
+  renderBackup();
+}
+$('sBackupNow').onclick = () => {
+  S.screen = 'history'; render();
+  $('sJson').click();
+  $('sJson').scrollIntoView({ block: 'center' });
+};
+$('sBackupLater').onclick = () => {
+  S.snoozeUntil = Date.now() + 7 * 864e5;
+  Store.meta.set('backupSnooze', S.snoozeUntil).catch(() => {});
+  renderBackup();
+};
+
 // ---------- Export, import, delete all (T017, FR-040, FR-041, AS-6) ----------
 const canDownload = !/(^|\.)claude(usercontent)?\.(ai|com)$/.test(location.hostname);
 let dlUrl = null;
@@ -431,7 +468,7 @@ $('sCsv').onclick = () => {
 $('sJson').onclick = () => {
   const data = { app: 'aim-coach', kind: 'backup', v: 2, exportedAt: Date.now(), players: S.players, sessions: S.sessions.filter(s => !s.sample), matches: S.matches.map(m => { const c = Object.assign({}, m); delete c.summary; return c; }) };
   exportText(JSON.stringify(data), `darts-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json',
-    `a backup of ${plural(data.players.length, 'player')}, ${plural(data.matches.length, 'match')} and ${plural(data.sessions.length, 'aim session')}`);
+    `a backup of ${plural(data.players.length, 'player')}, ${plural(data.matches.length, 'match')} and ${plural(data.sessions.length, 'aim session')}`).then(backedUp);
 };
 $('sImport').onclick = () => {
   $('sOut').hidden = false; $('sText').hidden = false; $('sDl').hidden = true; $('sDelForm').hidden = true;

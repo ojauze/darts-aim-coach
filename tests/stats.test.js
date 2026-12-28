@@ -199,3 +199,16 @@ test('stored summaries are used while current and recomputed when stale or missi
   assert.ok(es[0].date <= es[1].date);
   assert.equal(es[0].s.avg3, 83.5);
 });
+
+// ---------- Backup reminder (FR-043, AS-7) ----------
+test('AS-7: the backup reminder: 5 finished, never or over 30 days with something new, snooze for 7 days', () => {
+  const DAY = 864e5, now = 100 * DAY;
+  const due = o => Stats.backupDue(Object.assign({ finished: 5, newest: now - DAY, lastBackup: null, snoozeUntil: null, now }, o));
+  assert.equal(due({}), true);                                   // 5 finished, never backed up
+  assert.equal(due({ finished: 4 }), false);                     // too little to lose
+  assert.equal(due({ lastBackup: now - 10 * DAY }), false);      // recent backup
+  assert.equal(due({ lastBackup: now - 31 * DAY }), true);       // old backup, newer matches
+  assert.equal(due({ lastBackup: now - 31 * DAY, newest: now - 40 * DAY }), false); // nothing new since
+  assert.equal(due({ snoozeUntil: now + DAY }), false);          // "Not now"
+  assert.equal(due({ snoozeUntil: now - 1 }), true);
+});

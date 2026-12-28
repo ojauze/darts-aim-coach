@@ -136,6 +136,9 @@ textarea{width:100%;min-height:90px;font:15px/1.4 ui-monospace,Menlo,monospace;b
 .seats li .bt{font-size:12px;color:var(--mute);font-weight:500;margin-left:6px}
 .pcard .vd i.aim{font-style:normal}
 #bpad.botturn .drow #gMiss{visibility:hidden}
+/* Backup reminder (spec 005 FR-043) */
+.backup{border:1px solid var(--line);border-left:4px solid var(--red);border-radius:12px;padding:10px 14px;background:var(--card)}
+.backup p{margin:0 0 8px}
 /* Around the clock, 3 darts per number: hits per number (004 addition) */
 .pern{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .pern li{display:grid;justify-items:center;padding:4px 0;border-radius:8px;background:var(--key);font-size:13px;color:var(--mute)}
@@ -429,6 +432,10 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
   <section class="view statsv" id="v-stats" aria-label="Stats">
     <div class="panel">
       <p class="sub" id="sLoading">Loading…</p>
+      <div class="backup" id="sBackup" role="region" aria-label="Backup reminder" hidden>
+        <p id="sBackupText"></p>
+        <div class="drow"><button class="primary" id="sBackupNow" type="button">Back up now</button><button class="ghost" id="sBackupLater" type="button">Not now</button></div>
+      </div>
       <div class="chips" id="sPlayers" role="group" aria-label="Whose stats" hidden></div>
       <div class="seg" role="group" aria-label="Stats screens" id="sTabs">
         <button data-s="overview" aria-pressed="true">Overview</button>
@@ -485,6 +492,7 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
         <div class="opt data">
           <span class="lab">Your data</span>
           <p class="sub">Everything stays on this device. Copy it out to keep a backup or open it in a spreadsheet.</p>
+          <p class="sub" id="sKeep"></p>
           <div class="drow">
             <button class="ghost" id="sCsv">Copy CSV</button>
             <button class="ghost" id="sJson">Copy full backup</button>

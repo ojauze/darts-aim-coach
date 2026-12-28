@@ -17,7 +17,7 @@ var Store = (function () {
   var OPEN_TIMEOUT_MS = 2500;
 
   var backend = null, openedResolve;
-  var api = { mode: null, persistent: false, migration: null };
+  var api = { mode: null, persistent: false, migration: null, kept: null, keeping: Promise.resolve(null) };
   // Resolves once the first open() has finished, for screens that load before the app has started
   api.opened = new Promise(function (res) { openedResolve = res; });
 
@@ -248,6 +248,17 @@ var Store = (function () {
     });
   };
 
+  // ---------- Persistent storage (spec 005 FR-042) ----------
+  // Ask the browser not to clear this site's storage on its own. Resolves true or false, or null where the
+  // browser cannot say (no StorageManager). Safari decides without a prompt.
+  function keepStorage(g) {
+    var sm = g.navigator && g.navigator.storage;
+    if (!sm || typeof sm.persist !== 'function') return Promise.resolve(null);
+    return (typeof sm.persisted === 'function' ? sm.persisted() : Promise.resolve(false))
+      .then(function (p) { return p || sm.persist(); })
+      .then(function (r) { api.kept = !!r; return api.kept; }, function () { return null; });
+  }
+
   // ---------- Open ----------
   // opts (for tests): { indexedDB, localStorage }; pass null to disable either.
   api.open = function (opts) {
@@ -260,6 +271,7 @@ var Store = (function () {
       : Promise.resolve(memoryBackend(ls));
     return start.then(function (b) {
       backend = b; api.mode = b.mode; api.persistent = b.persistent;
+      if (b.persistent && !('indexedDB' in opts)) api.keeping = keepStorage(g);
       return migrate(ls);
     }).then(function (rec) { api.migration = rec; openedResolve(api); return api; });
   };
