@@ -19,5 +19,5 @@ From [plan.md](plan.md). **[P]** marks tasks that can run in parallel within the
 - [x] **T010** Hide the section with a note when `speechSynthesis` is missing.
 
 ## Phase 4: device checks and integration
-- [ ] **T011** On iPhone: measure the call latency (under 300 ms, AS-1); test the silent switch on and off, and add the settings note if it mutes calls.
+- [x] **T011** On iPhone: measure the call latency (under 300 ms, AS-1); test the silent switch on and off, and add the settings note if it mutes calls.
 - [x] **T012** Service worker files and cache bump; README; set this spec to **Implemented**.

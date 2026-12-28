@@ -1,7 +1,7 @@
 # 007: Voice caller, plan
 
 **Spec:** [spec.md](spec.md), Accepted 2026-12-27
-**Status:** Implemented 2026-12-28 (iPhone check pending)
+**Status:** Implemented 2026-12-28 (deployed and checked on iPhone)
 **Shipping order:** 7 of 7
 **Builds on:** the 001 game screen and its event bus (`util.js`); Dartbot visits (006) are called the same way as human visits.
 
@@ -91,5 +91,5 @@ Only `fr` ships. Another language means a new table and a number-words function 
 - **The winning visit** is called "Jeu, et la manche !" (or le set, le match) without its score, as a caller would. A single-leg match ends with "Jeu, et le match !".
 - **iOS unlock after a reload.** Besides the toggle tap, the first tap of a session (any tap, while calls are on) speaks a silent phrase, so a Dartbot visit, which starts from a timer, can be called.
 - **Settings** sit in a "Voice calls" dialog opened from X01 setup and from the Match menu, not a separate gear menu. It is hidden for Cricket, which has no calls yet.
-- **Silent switch note.** The settings already say that some iPhones mute calls with the silent switch; T011 checks it on a real iPhone.
+- **Silent switch note.** The settings say that some iPhones mute calls with the silent switch. The iPhone check (T011, 2026-12-28) found voice, latency and the silent switch all fine, so the note stays as a general hint for other iOS versions.
 - **Latency logging.** Open the app with `?debug` to log, for each call, the time from the entry to the voice starting.
