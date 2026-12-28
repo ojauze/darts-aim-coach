@@ -27,8 +27,8 @@
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
-button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-header{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 10px;padding:calc(env(safe-area-inset-top,0px) + 10px) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left))}
 h1{font:800 30px/1 var(--disp);margin:0;flex:1}
 .chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);font-weight:500;font-size:15px}
 main{overflow-y:auto;overscroll-behavior:contain}
@@ -36,7 +36,7 @@ main{overflow-y:auto;overscroll-behavior:contain}
 .view.on{display:grid}
 @media(min-width:760px){.view.on{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}.stage{position:sticky;top:0}}
 .stage{position:relative;width:100%;max-width:min(100%,560px);aspect-ratio:1;margin:0 auto}
-@media(max-width:759px){.stage{max-width:min(100%,46vh)}#v-throw .stage{max-width:min(100%,32vh)}#v-throw.tap .stage{max-width:min(100%,58vh)}}
+@media(max-width:759px){.stage{max-width:min(100%,46vh)}#v-throw .stage{max-width:min(100%,32vh,max(120px,calc(100vh - 606px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))));max-width:min(100%,32dvh,max(120px,calc(100dvh - 606px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))))}#v-throw.tap .stage{max-width:min(100%,58vh)}}
 .panel{gap:12px}
 canvas{display:block;width:100%;height:100%;border-radius:50%}
 .panel{display:grid;gap:14px;align-content:start}
@@ -49,6 +49,17 @@ canvas{display:block;width:100%;height:100%;border-radius:50%}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--key);border-radius:12px;padding:4px;gap:4px}
 .seg button{min-height:40px;border-radius:9px;font-weight:600;font-size:15px;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0003}
+.seg a{display:grid;place-items:center;min-height:36px;border-radius:9px;font-weight:600;font-size:15px;color:var(--mute);text-decoration:none}
+.seg a[aria-current=page]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0003}
+.subnav{flex-basis:100%}
+#playerName{max-width:7.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip svg{width:18px;height:18px;flex:none}
+body:not([data-tab=aim]) .aim-only{display:none!important}
+body:not([data-tab=play]) #gMenu{display:none!important}
+.view.soon.on{grid-template-columns:minmax(0,600px);padding-top:12vh}
+.soon .panel{justify-items:start}
+a.ghost{color:var(--ink)}
+.field{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit}
 .count{display:grid;gap:6px}
 .crow{display:flex;align-items:baseline;gap:8px}.count b{font:800 36px/1 var(--disp)}
 .bar{height:8px;border-radius:4px;background:var(--key);overflow:hidden}.bar i{display:block;height:100%;background:var(--green);width:0;transition:width .2s}
@@ -85,10 +96,10 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red);margin:0}
 #chart text{font:500 12px var(--body);fill:var(--mute)}
 #chart .lab{font:600 13px var(--body)}
 .empty{display:grid;gap:12px;justify-items:start;padding:8px 0}
-nav{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px max(8px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom,0px) + 4px) max(8px,env(safe-area-inset-left))}
-nav a{display:grid;justify-items:center;gap:2px;min-height:52px;align-content:center;color:var(--mute);text-decoration:none;font-weight:600;font-size:13px;border-radius:10px}
-nav a svg{width:24px;height:24px}
-nav a[aria-current=page]{color:var(--red)}
+.tabbar{display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px max(8px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom,0px) + 4px) max(8px,env(safe-area-inset-left))}
+.tabbar a{display:grid;justify-items:center;gap:2px;min-height:52px;align-content:center;color:var(--mute);text-decoration:none;font-weight:600;font-size:13px;border-radius:10px}
+.tabbar a svg{width:24px;height:24px}
+.tabbar a[aria-current=page]{color:var(--red)}
 dialog{border:0;border-radius:18px;background:var(--card);color:var(--ink);width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 48px);padding:18px}
 dialog::backdrop{background:#0008}
 dialog h2{font:800 28px/1 var(--disp);margin:0 0 12px}
@@ -99,17 +110,167 @@ dialog h2{font:800 28px/1 var(--disp);margin:0 0 12px}
 .slist small{color:var(--mute)}
 .drow{display:flex;gap:8px;flex-wrap:wrap}
 textarea{width:100%;min-height:90px;font:15px/1.4 ui-monospace,Menlo,monospace;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;margin-top:10px}
+/* Play: setup and game (spec 001) */
+.view.play.on{grid-template-columns:minmax(0,560px);justify-content:center}
+.psetup{gap:16px}
+.opt{display:grid;gap:6px}
+.opt.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}
+.lab{font-weight:600;font-size:15px}
+.seg button:disabled{opacity:.4;cursor:default}
+.steps{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:15px}
+.steps:empty{display:none}
+.step{display:inline-flex;align-items:center;gap:2px;background:var(--key);border-radius:12px;padding:2px}
+.step button{width:44px;height:44px;border-radius:10px;font:700 22px/1 var(--body)}
+.step b{min-width:2ch;text-align:center;font:800 24px/1 var(--disp)}
+.seats{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:seat}
+.seats li{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 12px;border-radius:12px;background:var(--key);counter-increment:seat}
+.seats li::before{content:counter(seat);font:800 20px/1 var(--disp);color:var(--mute);width:1.2em}
+.seats li span{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seats li button{width:44px;height:44px;border-radius:10px;font-size:18px;color:var(--mute)}
+.seats li button:disabled{opacity:.3}
+.chips .chip.add::before{content:"+";font-weight:700;margin-right:2px}
+/* the game fills the screen: scores at the top, entry keys at the bottom near the thumb */
+#v-play.on{min-height:100%}
+.pgame{display:flex;flex-direction:column;gap:8px}
+.pgame > .cards{margin-bottom:auto}
+.ghost.sm{min-height:40px;padding:0 12px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cards.solo{grid-template-columns:minmax(0,1fr)}
+.pcard{border:2px solid var(--line);border-radius:14px;background:var(--card);padding:6px 12px 8px;display:grid;gap:2px;align-content:start}
+.pcard.on{border-color:var(--red)}
+.pcard .nm{display:flex;align-items:center;gap:6px;font-size:15px;min-height:22px}
+.pcard .nm span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard.on .nm span{font-weight:700}
+.pcard .tt{font-style:normal;font-size:12px;font-weight:600;color:#fff;background:var(--red);border-radius:6px;padding:2px 6px;white-space:nowrap}
+.pcard .rem{font:800 52px/1 var(--disp);font-variant-numeric:tabular-nums}
+/* 3–4 players: one compact row each (name and stats left, visit darts, remaining right) */
+.cards.many{grid-template-columns:minmax(0,1fr);gap:4px}
+.cards.many .pcard{grid-template-columns:minmax(0,1fr) auto auto;column-gap:10px;row-gap:0;padding:2px 6px 2px 12px;align-items:center;border-radius:12px}
+.cards.many .nm{grid-column:1;grid-row:1;min-height:0;font-size:14px;line-height:18px}
+.cards.many .tt{font-size:11px;padding:0 5px}
+.cards.many .meta{grid-column:1;grid-row:2;font-size:12px;line-height:15px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+.cards.many .vd i{padding:3px 6px}
+.cards.many .meta .xd{display:none}
+.cards.many .vd{grid-column:2;grid-row:1/3;min-height:0}
+.cards.many .rem{grid-column:3;grid-row:1/3;font-size:34px;text-align:right;min-width:2.3ch}
+.view.play{padding-bottom:10px}
+.pcard .meta{color:var(--mute);font-size:13px;display:flex;flex-wrap:wrap;gap:0 10px;line-height:1.35}
+.pcard .meta b{color:var(--ink);font-weight:600}
+.pcard .vd{display:flex;gap:4px;min-height:24px}
+.pcard .vd i{font:700 15px/1 var(--disp);font-style:normal;padding:4px 7px;border-radius:6px;background:var(--key)}
+.pcard .vd i.e{opacity:.4}
+.bust{color:var(--red);font-weight:600}
+.vpad{display:grid;gap:6px}
+.vp-display{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 4px 0 14px;border-radius:12px;background:var(--key)}
+.vp-display b{font:800 36px/1 var(--disp);min-width:2.2em;font-variant-numeric:tabular-nums}
+.vp-msg{flex:1;font-size:14px;line-height:1.2;color:var(--red)}
+.vpad .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.vpad .k{min-height:50px;font-size:26px}
+/* taller phones: bigger keys, closer to the thumb (1–2 players; 3–4 need the room for score rows) */
+.pgame:not(.many) .vpad .k{min-height:max(50px,min(9vh,76px))}
+.pgame:not(.many) #dpad .k{min-height:max(44px,min(6.4vh,60px))}
+.k.enter{background:var(--green);color:#fff;font:600 17px/1 var(--body)}
+#bpad{display:grid;gap:8px}#bpad[hidden]{display:none}
+#bpad .stage{max-width:min(100%,calc(100vh - 390px));max-width:min(100%,calc(100dvh - 390px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))}
+.pgame.many #bpad .stage{max-width:min(100%,calc(100vh - 430px));max-width:min(100%,calc(100dvh - 430px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))}
+#bpad .drow button{flex:1}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:8px;margin:12px 0 16px}
+.answers .k{min-height:60px;font-size:28px}
+.answers .k.pre{background:var(--green);color:#fff}
+.sumt{width:100%;border-collapse:collapse;margin:6px 0 16px;font-size:15px}
+.sumt th,.sumt td{padding:7px 4px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.sumt th{color:var(--mute);font-weight:500;font-size:13px}
+.sumt th:first-child,.sumt td:first-child{text-align:left;white-space:normal}
+.sumt td b{font:800 20px/1 var(--disp)}
+#endBtns button{flex:1 1 0;padding:0 10px}
+.danger{background:var(--red);color:#fff;border-color:var(--red)}
 [hidden]{display:none!important}
+/* Short phones (iPhone SE, 375 x 667): keep the whole keypad on screen (constitution §1) */
+@media(max-width:759px) and (max-height:740px){
+  header{padding-bottom:6px;gap:6px 10px}
+  .seg a{min-height:32px}
+  .view{gap:8px 28px}
+  /* the board takes whatever height is left after the header, keypad and tab bar (and the notch and home bar) */
+  #v-throw .stage{max-width:min(100%,max(80px,calc(100vh - 556px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))));max-width:min(100%,max(80px,calc(100dvh - 556px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))))}
+  #v-throw.tap .stage{max-width:min(100%,50vh)}
+  #v-throw .panel{gap:8px}
+  .count{gap:4px}.count b{font-size:28px}
+  .recent{min-height:26px}.recent span{padding:5px 8px}
+  .keys,.keys .row{gap:5px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
-<body>
+<body data-tab="aim">
 <header>
-  <h1>Aim coach</h1>
-  <button class="chip" id="sessBtn" aria-haspopup="dialog">Sessions</button>
+  <h1 id="title">Aim coach</h1>
+  <button class="chip aim-only" id="playerBtn" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span id="playerName">Me</span></button>
+  <button class="chip aim-only" id="sessBtn" aria-haspopup="dialog">Sessions</button>
+  <button class="chip" id="gMenu" aria-haspopup="dialog" hidden>Match</button>
+  <nav class="seg subnav aim-only" aria-label="Aim coach screens">
+    <a href="#throw" data-view-link="throw">Throw</a>
+    <a href="#aim" data-view-link="aim">Heatmap</a>
+    <a href="#explore" data-view-link="explore">Explore</a>
+  </nav>
 </header>
 
 <main id="main">
+  <!-- PLAY: X01 matches (spec 001) -->
+  <section class="view play" id="v-play" aria-label="Play">
+    <div class="panel psetup" id="pSetup">
+      <p class="sub" id="pLoading">Loading…</p>
+      <div class="opt"><span class="lab" id="lStart">Start score</span><div class="seg" role="group" aria-labelledby="lStart" id="oStart"></div></div>
+      <div class="opt two">
+        <div class="opt"><span class="lab" id="lIn">Check-in</span><div class="seg" role="group" aria-labelledby="lIn" id="oIn"></div></div>
+        <div class="opt"><span class="lab" id="lOut">Checkout</span><div class="seg" role="group" aria-labelledby="lOut" id="oOut"></div></div>
+      </div>
+      <div class="opt"><span class="lab" id="lFmt">Format</span><div class="seg" role="group" aria-labelledby="lFmt" id="oFmt"></div><div class="steps" id="oCount"></div></div>
+      <div class="opt">
+        <span class="lab" id="lSeats">Players, in throw order</span>
+        <ol class="seats" id="seats" aria-labelledby="lSeats"></ol>
+        <div class="chips" id="bench" aria-label="Add a player"></div>
+        <form class="drow" id="pAdd">
+          <input class="field" id="pNew" maxlength="24" placeholder="New player's name" aria-label="New player's name" autocomplete="off">
+          <button class="ghost" type="submit">Add</button>
+        </form>
+        <p class="sub" id="pMsg" role="status"></p>
+      </div>
+      <button class="primary" id="startMatch">Start match</button>
+      <p class="sub" id="pResumeErr" role="alert" hidden></p>
+    </div>
+    <div class="pgame" id="pGame" hidden>
+      <div class="cards" id="cards"></div>
+      <p class="sub" id="checkout" hidden></p>
+      <div id="vpad"></div>
+      <div class="keys" id="dpad" hidden></div>
+      <div id="bpad" hidden>
+        <div class="stage"><canvas id="gboard" aria-label="Dartboard: touch where the dart landed"></canvas><div class="read" id="gread"></div></div>
+        <div class="drow"><button class="ghost" id="gMiss">Off the board</button><button class="ghost" id="gUndo">Undo</button></div>
+      </div>
+      <div class="seg" role="group" aria-label="How to enter scores" id="gMode">
+        <button data-mode="total" aria-pressed="true">Visit total</button>
+        <button data-mode="darts" aria-pressed="false">Per dart</button>
+        <button data-mode="board" aria-pressed="false">Board</button>
+      </div>
+      <p class="vh" id="gLive" aria-live="polite"></p>
+    </div>
+  </section>
+  <section class="view soon" id="v-train" aria-label="Train">
+    <div class="panel">
+      <p class="big">Training drills are coming</p>
+      <p class="sub">Around the clock, Bob's 27, 121 checkout, doubles practice and more, each with a score to beat and your best kept.</p>
+      <a class="ghost" href="#throw" style="display:inline-grid;place-items:center;text-decoration:none">Throw a session in the aim coach</a>
+    </div>
+  </section>
+  <section class="view soon" id="v-stats" aria-label="Stats">
+    <div class="panel">
+      <p class="big">Stats build up as you play</p>
+      <p class="sub">Averages, checkout percentage, trends and records will appear here once matches and drills exist. Your aim-coach spread will be charted alongside.</p>
+      <a class="ghost" href="#aim" style="display:inline-grid;place-items:center;text-decoration:none">See your heatmap</a>
+    </div>
+  </section>
+
   <!-- THROW -->
   <section class="view" id="v-throw" aria-label="Record throws">
     <div class="stage"><canvas id="tboard" aria-label="Dartboard showing your throws"></canvas><div class="read" id="tread"></div></div>
@@ -119,20 +280,7 @@ textarea{width:100%;min-height:90px;font:15px/1.4 ui-monospace,Menlo,monospace;b
         <div class="bar"><i id="nBar"></i></div>
       </div>
       <div class="recent" id="recent" aria-live="polite"></div>
-      <div class="keys" id="keys">
-        <div class="row mult" role="group" aria-label="Ring">
-          <button class="k" data-m="1" aria-pressed="true">Single</button>
-          <button class="k" data-m="2" aria-pressed="false">Double</button>
-          <button class="k" data-m="3" aria-pressed="false">Treble</button>
-        </div>
-        <div class="row" id="numKeys"></div>
-        <div class="row tail">
-          <button class="k" id="k25">25</button>
-          <button class="k word" id="kBull">Bull</button>
-          <button class="k word" id="kMiss">Miss</button>
-          <button class="k word" id="kUndo">Undo</button>
-        </div>
-      </div>
+      <div class="keys" id="keys"></div>
       <div class="drow" id="tapKeys" hidden>
         <p class="sub" style="flex:1 1 100%">Touch the board where the dart landed, slide to adjust, then let go.</p>
         <button class="ghost" id="tMiss">Off the board</button>
@@ -195,11 +343,24 @@ textarea{width:100%;min-height:90px;font:15px/1.4 ui-monospace,Menlo,monospace;b
   </section>
 </main>
 
-<nav aria-label="Sections">
-  <a href="#throw" id="nav-throw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20 15 9"/><path d="M15 9l1-5 4 4-5 1z"/><path d="M4 20l2-5M4 20l5-2"/></svg>Throw</a>
-  <a href="#aim" id="nav-aim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>Aim</a>
-  <a href="#explore" id="nav-explore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h18"/><circle cx="9" cy="12" r="3" fill="currentColor"/><path d="M3 5h18M3 19h18" opacity=".45"/></svg>Explore</a>
+<nav class="tabbar" aria-label="Sections">
+  <a href="#play" data-tab-link="play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20 15 9"/><path d="M15 9l1-5 4 4-5 1z"/><path d="M4 20l2-5M4 20l5-2"/></svg>Play</a>
+  <a href="#train" data-tab-link="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>Train</a>
+  <a href="#stats" data-tab-link="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg>Stats</a>
+  <a href="#throw" data-tab-link="aim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>Aim</a>
 </nav>
+
+<dialog id="playerDlg" aria-labelledby="playerTitle">
+  <h2 id="playerTitle">Players</h2>
+  <ul class="slist" id="plist"></ul>
+  <form class="drow" id="addPlayer">
+    <input class="field" id="newPlayer" maxlength="24" placeholder="New player's name" aria-label="New player's name" autocomplete="off">
+    <button class="primary" type="submit">Add player</button>
+  </form>
+  <p class="sub" id="playerMsg" role="status"></p>
+  <p class="sub">Each player has their own sessions and spread. Players stay on this device.</p>
+  <div class="drow"><button class="ghost" id="closePlayer" type="button" style="margin-left:auto">Close</button></div>
+</dialog>
 
 <dialog id="sessDlg" aria-labelledby="sessTitle">
   <h2 id="sessTitle">Sessions</h2>
@@ -215,518 +376,38 @@ textarea{width:100%;min-height:90px;font:15px/1.4 ui-monospace,Menlo,monospace;b
     <div class="drow"><button class="ghost" id="doImport">Import sessions</button><span class="sub" id="importMsg"></span></div>
   </div>
   <p class="sub" id="dlgMsg"></p>
+  <p class="sub" id="storeNote" hidden>History is not being saved on this device. Use Copy all data to keep a backup.</p>
+</dialog>
+
+<dialog id="askDlg" aria-labelledby="askTitle">
+  <h2 id="askTitle"></h2>
+  <p class="sub" id="askSub"></p>
+  <div class="answers" id="askBtns"></div>
+  <div class="drow"><button class="ghost" id="askCancel" type="button" style="margin-left:auto">Cancel</button></div>
+</dialog>
+
+<dialog id="endDlg" aria-labelledby="endTitle">
+  <h2 id="endTitle"></h2>
+  <p class="sub" id="endSub"></p>
+  <table class="sumt" id="endTable"></table>
+  <div class="drow" id="endBtns"></div>
+</dialog>
+
+<dialog id="menuDlg" aria-labelledby="menuTitle">
+  <h2 id="menuTitle">Match</h2>
+  <p class="sub" id="menuSub"></p>
+  <div class="drow" id="menuBtns"></div>
 </dialog>
 
 <script src="engine.js"></script>
-<script>
-{
-const D = window.Darts, $ = id => document.getElementById(id), VIEW = D.VIEW, TARGET = 50, KEY = 'dart-aim-v1';
-const hot = window.claude && window.claude.hot;
-
-// ---------- State ----------
-function uid() { return Math.random().toString(36).slice(2, 10); }
-function sampleSession() {
-  const th = D.simulate(60, 27, 27, 0, 42).map((p, i) => { const g = D.region(p.x, p.y); return { ring: g.ring, n: g.n, j: 1000 + i }; });
-  return { id: 'sample', created: Date.now(), sample: true, throws: th };
-}
-function fresh() { const s = sampleSession(); return { v: 1, sessions: [s], cur: s.id, mode: 'keys', model: 'simple', sigma: 26.9 }; }
-function load(raw) {
-  try { const st = raw || JSON.parse(localStorage.getItem(KEY)); if (st && st.v === 1 && st.sessions && st.sessions.length) return st; } catch (e) {}
-  return null;
-}
-let state = fresh();
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
-}
-const cur = () => state.sessions.find(s => s.id === state.cur) || state.sessions[0];
-
-// ---------- Engine client (worker, with in-page fallback) ----------
-let worker = null, seq = 0;
-const pending = new Map();
-function local(msg) {
-  setTimeout(() => {
-    try {
-      if (msg.type === 'heat') done(msg.id, { result: D.heat(msg.S) });
-      else if (msg.type === 'fit') done(msg.id, { result: msg.model === 'general' ? D.fitGeneral(msg.throws) : D.fitSimple(msg.throws) });
-      else if (msg.type === 'path') {
-        let s = 0;
-        const tick = () => { const pts = []; for (let k = 0; k < 3 && s <= 100.0001; k++, s += 0.5) pts.push(D.pathPoint(Math.round(s * 10) / 10)); const fin = s > 100.0001; done(msg.id, { progress: pts, done: fin }); if (!fin) setTimeout(tick, 0); };
-        tick();
-      }
-    } catch (e) { done(msg.id, { error: String(e) }); }
-  }, 0);
-}
-function done(id, data) {
-  const p = pending.get(id); if (!p) return;
-  if (data.error) { pending.delete(id); p.reject(new Error(data.error)); return; }
-  if (data.progress) { p.onProgress && p.onProgress(data.progress); if (data.done) { pending.delete(id); p.resolve(); } return; }
-  pending.delete(id); p.resolve(data.result);
-}
-function send(msg) { if (worker) worker.postMessage(msg); else local(msg); }
-try {
-  worker = new Worker('engine.js');
-  worker.onmessage = e => done(e.data.id, e.data);
-  worker.onerror = () => { worker = null; for (const [id, p] of pending) send(Object.assign({ id }, p.msg)); };
-} catch (e) { worker = null; }
-function call(type, payload, onProgress) {
-  return new Promise((resolve, reject) => {
-    const id = ++seq, msg = Object.assign({ type }, payload);
-    pending.set(id, { resolve, reject, onProgress, msg });
-    send(Object.assign({ id }, msg));
-  });
-}
-// Coalesce: only the newest request per channel runs after the current one
-const lanes = {};
-function latest(lane, type, payload) {
-  const L = lanes[lane] || (lanes[lane] = { busy: false, next: null });
-  return new Promise(res => {
-    if (L.next) L.next.res(null);
-    L.next = { payload, res };
-    if (L.busy) return;
-    const run = () => {
-      const job = L.next; if (!job) { L.busy = false; return; }
-      L.next = null; L.busy = true;
-      call(type, job.payload).then(r => { job.res(r); run(); }, () => { job.res(null); run(); });
-    };
-    run();
-  });
-}
-
-// ---------- Names ----------
-function short(g) { return g.ring === 'M' ? 'Miss' : g.ring === 'DB' ? 'Bull' : g.ring === 'SB' ? '25' : g.ring === 'S' ? String(g.n) : g.ring + g.n; }
-function throwRegion(t) { return t.x !== undefined ? D.region(t.x, t.y) : t; }
-function place(x, y) {
-  const g = D.region(x, y), r = Math.hypot(x, y);
-  if (g.ring === 'M') return { name: 'Off the board', g };
-  if (g.ring === 'DB') return { name: 'Bullseye', g };
-  if (g.ring === 'SB') return { name: 'Outer bull', g };
-  const phi = (((Math.PI / 2 + Math.PI / 20 - Math.atan2(y, x)) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-  const idx = Math.floor(phi / (Math.PI / 10)) % 20, f = phi / (Math.PI / 10) - idx;
-  const nb = f < 0.22 ? D.ORDER[(idx + 19) % 20] : f > 0.78 ? D.ORDER[(idx + 1) % 20] : 0;
-  let name = g.ring === 'T' ? 'Treble ' + g.n : g.ring === 'D' ? 'Double ' + g.n : (r < D.R3 ? 'Inner single ' : 'Outer single ') + g.n;
-  let near = nb ? 'toward the ' + nb : '';
-  if (g.ring === 'S' && r < 40) near = 'close to the bull';
-  return { name, near, g };
-}
-const fmt = v => v.toFixed(1);
-
-// ---------- Drawing ----------
-const LUT = (() => {
-  const stops = [[0, [22, 12, 16]], [0.28, [96, 14, 28]], [0.52, [200, 40, 30]], [0.72, [240, 135, 28]], [0.88, [255, 214, 74]], [1, [255, 251, 234]]];
-  const out = new Uint8ClampedArray(256 * 3);
-  for (let i = 0; i < 256; i++) {
-    const t = i / 255; let k = 0; while (k < stops.length - 2 && t > stops[k + 1][0]) k++;
-    const [t0, c0] = stops[k], [t1, c1] = stops[k + 1], u = (t - t0) / (t1 - t0);
-    for (let c = 0; c < 3; c++) out[i * 3 + c] = c0[c] + (c1[c] - c0[c]) * u;
-  }
-  return out;
-})();
-function setup(cv) {
-  const r = cv.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1);
-  const w = Math.max(1, Math.round(r.width * dpr));
-  if (cv.width !== w) { cv.width = w; cv.height = w; }
-  const ctx = cv.getContext('2d'), s = w / (2 * VIEW);
-  ctx.setTransform(s, 0, 0, -s, w / 2, w / 2); // mm units, y up, origin at centre
-  return { ctx, s, w, dpr };
-}
-function toMM(cv, e) {
-  const r = cv.getBoundingClientRect();
-  return { x: ((e.clientX - r.left) / r.width - 0.5) * 2 * VIEW, y: -((e.clientY - r.top) / r.height - 0.5) * 2 * VIEW };
-}
-function wedge(ctx, r0, r1, a0, a1, fill) {
-  ctx.beginPath(); ctx.arc(0, 0, r1, a0, a1); ctx.arc(0, 0, r0, a1, a0, true); ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
-}
-function numbers(ctx, s, color) {
-  ctx.save(); ctx.scale(1, -1); ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = '800 22px ' + getComputedStyle(document.body).getPropertyValue('--disp');
-  for (let i = 0; i < 20; i++) { const a = D.sectorAngle(D.ORDER[i]); ctx.fillText(D.ORDER[i], 186 * Math.cos(a), -186 * Math.sin(a)); }
-  ctx.restore();
-}
-function boardFrame(ctx) {
-  ctx.clearRect(-VIEW, -VIEW, 2 * VIEW, 2 * VIEW);
-  ctx.beginPath(); ctx.arc(0, 0, VIEW, 0, 2 * Math.PI); ctx.fillStyle = '#141414'; ctx.fill();
-}
-function drawPhysical(ctx) {
-  boardFrame(ctx);
-  const SEC = Math.PI / 10;
-  for (let i = 0; i < 20; i++) {
-    const a = D.sectorAngle(D.ORDER[i]), a0 = a - SEC / 2, a1 = a + SEC / 2, even = i % 2 === 0;
-    const seg = even ? '#1d1d1d' : '#ece0bf', ring = even ? '#d8322b' : '#1f8a4c';
-    wedge(ctx, D.R2, D.R3, a0, a1, seg); wedge(ctx, D.R3, D.R4, a0, a1, ring);
-    wedge(ctx, D.R4, D.R5, a0, a1, seg); wedge(ctx, D.R5, D.R, a0, a1, ring);
-  }
-  wedge(ctx, D.R1, D.R2, 0, 2 * Math.PI, '#1f8a4c'); wedge(ctx, 0, D.R1, 0, 2 * Math.PI, '#d8322b');
-  wire(ctx, 'rgba(200,200,200,.55)', 0.6);
-  numbers(ctx, 1, '#f3f1e8');
-}
-function wire(ctx, color, lw) {
-  ctx.strokeStyle = color; ctx.lineWidth = lw;
-  for (const r of [D.R1, D.R2, D.R3, D.R4, D.R5, D.R]) { ctx.beginPath(); ctx.arc(0, 0, r, 0, 2 * Math.PI); ctx.stroke(); }
-  ctx.beginPath();
-  for (let i = 0; i < 20; i++) { const a = D.sectorAngle(D.ORDER[i]) + Math.PI / 20; ctx.moveTo(D.R2 * Math.cos(a), D.R2 * Math.sin(a)); ctx.lineTo(D.R * Math.cos(a), D.R * Math.sin(a)); }
-  ctx.stroke();
-}
-const heatCanvas = document.createElement('canvas');
-function drawHeat(ctx, hm) {
-  boardFrame(ctx);
-  if (!hm) { wire(ctx, 'rgba(255,255,255,.35)', 0.7); numbers(ctx, 1, '#f3f1e8'); return; }
-  const W = hm.W; heatCanvas.width = W; heatCanvas.height = W;
-  const hc = heatCanvas.getContext('2d'), img = hc.createImageData(W, W), d = img.data, span = (hm.max - hm.min) || 1;
-  for (let i = 0; i < W * W; i++) {
-    const t = Math.max(0, Math.min(255, Math.round((hm.data[i] - hm.min) / span * 255))) * 3;
-    d[i * 4] = LUT[t]; d[i * 4 + 1] = LUT[t + 1]; d[i * 4 + 2] = LUT[t + 2]; d[i * 4 + 3] = 255;
-  }
-  hc.putImageData(img, 0, 0);
-  ctx.save();
-  ctx.beginPath(); ctx.arc(0, 0, VIEW, 0, 2 * Math.PI); ctx.clip();
-  ctx.scale(1, -1); ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(heatCanvas, -VIEW - hm.h / 2, -VIEW - hm.h / 2, W * hm.h, W * hm.h);
-  ctx.restore();
-  wire(ctx, 'rgba(255,255,255,.42)', 0.7);
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 4; numbers(ctx, 1, '#ffffff'); ctx.restore();
-}
-function marker(ctx, x, y, scale) {
-  ctx.lineWidth = 3.2 / scale * 2; ctx.strokeStyle = '#0d1411';
-  ctx.beginPath(); ctx.arc(x, y, 7, 0, 2 * Math.PI); ctx.stroke();
-  ctx.lineWidth = 1.8 / scale * 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-  ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 2 * Math.PI); ctx.fillStyle = '#1f8a4c'; ctx.fill();
-}
-function ellipse(ctx, x, y, S, k) { // contour holding half the darts (k = 1.177)
-  const a = S[0], b = S[1], c = S[2], tr = (a + c) / 2, dt = Math.sqrt(((a - c) / 2) ** 2 + b * b);
-  const l1 = tr + dt, l2 = Math.max(0, tr - dt), th = Math.atan2(l1 - a, b || 1e-9);
-  ctx.save(); ctx.translate(x, y); ctx.rotate(b === 0 ? (a >= c ? 0 : Math.PI / 2) : th);
-  ctx.beginPath(); ctx.ellipse(0, 0, k * Math.sqrt(l1), k * Math.sqrt(l2), 0, 0, 2 * Math.PI);
-  ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke(); ctx.restore();
-}
-function crosshair(ctx, x, y) {
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath();
-  ctx.moveTo(x - 10, y); ctx.lineTo(x - 3, y); ctx.moveTo(x + 3, y); ctx.lineTo(x + 10, y);
-  ctx.moveTo(x, y - 10); ctx.lineTo(x, y - 3); ctx.moveTo(x, y + 3); ctx.lineTo(x, y + 10); ctx.stroke();
-}
-
-// ---------- Throw view ----------
-const numRow = $('numKeys');
-numRow.innerHTML = Array.from({ length: 20 }, (_, i) => `<button class="k" data-n="${i + 1}">${i + 1}</button>`).join('');
-let mult = 1;
-function setMult(m) {
-  mult = m;
-  document.querySelectorAll('.mult .k').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.m === m)));
-  $('k25').disabled = m === 3;
-}
-function ensureOwn() {
-  const s = cur();
-  if (!s.sample) return s;
-  const ns = { id: uid(), created: Date.now(), throws: [] };
-  state.sessions.unshift(ns); state.cur = ns.id; return ns;
-}
-function addThrow(t) {
-  const s = ensureOwn();
-  t.j = t.j || Math.floor(Math.random() * 1e9);
-  s.throws.push(t); s.fit = null; s.gfit = null; changed();
-}
-function undo() { const s = cur(); if (s.sample || !s.throws.length) return; s.throws.pop(); s.fit = null; s.gfit = null; changed(); }
-document.querySelector('.mult').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) setMult(+b.dataset.m); });
-numRow.addEventListener('click', e => {
-  const b = e.target.closest('[data-n]'); if (!b) return;
-  addThrow({ ring: mult === 1 ? 'S' : mult === 2 ? 'D' : 'T', n: +b.dataset.n }); setMult(1);
-});
-$('k25').onclick = () => { addThrow(mult === 2 ? { ring: 'DB', n: 50 } : { ring: 'SB', n: 25 }); setMult(1); };
-$('kBull').onclick = () => { addThrow({ ring: 'DB', n: 50 }); setMult(1); };
-$('kMiss').onclick = () => { addThrow({ ring: 'M', n: 0 }); setMult(1); };
-$('kUndo').onclick = undo; $('tUndo').onclick = undo;
-$('tMiss').onclick = () => addThrow({ ring: 'M', n: 0 });
-function setMode(m) {
-  state.mode = m;
-  $('mKeys').setAttribute('aria-pressed', String(m === 'keys')); $('mTap').setAttribute('aria-pressed', String(m === 'tap'));
-  $('keys').hidden = m !== 'keys'; $('tapKeys').hidden = m !== 'tap';
-  $('tboard').style.touchAction = m === 'tap' ? 'none' : 'auto';
-  $('v-throw').classList.toggle('tap', m === 'tap');
-  save(); drawThrow();
-}
-$('mKeys').onclick = () => setMode('keys'); $('mTap').onclick = () => setMode('tap');
-
-// display position of a keypad throw: a fixed random spot inside its region
-function shownAt(t) {
-  if (t.x !== undefined) return [t.x, t.y];
-  if (t._p) return t._p;
-  const rand = D.rng(t.j || 1);
-  let p;
-  if (t.ring === 'M') { const a = rand() * 2 * Math.PI, r = 176 + rand() * 18; p = [r * Math.cos(a), r * Math.sin(a)]; }
-  else { const smp = D.regionSamples(t, 1, rand); p = [smp.xs[0], smp.ys[0]]; }
-  Object.defineProperty(t, '_p', { value: p, enumerable: false, writable: true });
-  return p;
-}
-let tapPt = null;
-function drawThrow() {
-  const cv = $('tboard'); if (!cv.offsetParent) return;
-  const { ctx, s } = setup(cv); drawPhysical(ctx);
-  const th = cur().throws, last = th.length - 1;
-  th.forEach((t, i) => {
-    const [x, y] = shownAt(t), recent = i > last - 3, r = recent ? 3.6 : 2.6;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI);
-    ctx.fillStyle = recent ? '#4fc3ff' : 'rgba(79,195,255,.75)'; ctx.fill();
-    ctx.lineWidth = 1.1; ctx.strokeStyle = '#06131b'; ctx.stroke();
-  });
-  if (tapPt) {
-    ctx.beginPath(); ctx.arc(tapPt.x, tapPt.y, 4, 0, 2 * Math.PI); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2; ctx.stroke();
-    crosshair(ctx, tapPt.x, tapPt.y);
-  }
-}
-(() => {
-  const cv = $('tboard'); let active = false, lift = 0;
-  const pos = e => { const p = toMM(cv, e); const r = cv.getBoundingClientRect(); p.y += lift * (2 * VIEW / r.height); return p; };
-  cv.addEventListener('pointerdown', e => {
-    if (state.mode !== 'tap') return;
-    active = true; lift = e.pointerType === 'touch' ? 34 : 0; cv.setPointerCapture(e.pointerId);
-    tapPt = pos(e); $('tread').textContent = place(tapPt.x, tapPt.y).name; drawThrow();
-  });
-  cv.addEventListener('pointermove', e => {
-    if (!active) return; tapPt = pos(e); $('tread').textContent = place(tapPt.x, tapPt.y).name; drawThrow();
-  });
-  const end = commit => e => {
-    if (!active) return; active = false;
-    if (commit && tapPt) addThrow({ x: Math.round(tapPt.x * 10) / 10, y: Math.round(tapPt.y * 10) / 10 });
-    tapPt = null; $('tread').textContent = ''; drawThrow();
-  };
-  cv.addEventListener('pointerup', end(true)); cv.addEventListener('pointercancel', end(false));
-})();
-function renderThrowPanel() {
-  const s = cur(), n = s.throws.length;
-  $('nDarts').textContent = n;
-  $('nLabel').textContent = (n === 1 ? 'dart' : 'darts') + ' aimed at the bullseye' + (n < TARGET ? `, ${TARGET - n} to go` : '');
-  $('nBar').style.width = Math.min(100, n / TARGET * 100) + '%';
-  $('nHint').textContent = n >= TARGET ? 'Enough for a reliable estimate. More darts sharpen it further.' : n >= 10 ? `${TARGET - n} more for a reliable estimate. You can check your aim any time.` : 'Aim every dart at the bullseye. 50 darts give a reliable estimate.';
-  $('recent').innerHTML = s.throws.slice(-12).reverse().map(t => { const g = throwRegion(t); return `<span class="${g.ring}">${short(g)}</span>`; }).join('');
-  $('goAim').disabled = n < 10;
-  $('sampleNoteT').hidden = !s.sample;
-}
-$('goAim').onclick = () => { location.hash = 'aim'; };
-
-// ---------- Aim view ----------
-let aimHM = null, aimFit = null, aimToken = 0;
-function modelBtns() {
-  $('mdSimple').setAttribute('aria-pressed', String(state.model === 'simple'));
-  $('mdGeneral').setAttribute('aria-pressed', String(state.model === 'general'));
-}
-$('mdSimple').onclick = () => { state.model = 'simple'; save(); modelBtns(); refreshAim(); };
-$('mdGeneral').onclick = () => { state.model = 'general'; save(); modelBtns(); refreshAim(); };
-$('startOwn').onclick = () => { newSession(); location.hash = 'throw'; };
-async function refreshAim() {
-  const s = cur(), n = s.throws.length, tok = ++aimToken;
-  $('aimEmpty').hidden = n >= 10; $('aimFull').hidden = n < 10; $('sampleNoteA').hidden = !s.sample;
-  if (n < 10) { aimHM = null; drawAim(); return; }
-  const general = state.model === 'general';
-  let fit = general ? s.gfit : s.fit;
-  if (!fit) {
-    $('aimWhere').textContent = 'Working it out…';
-    fit = await call('fit', { model: state.model, throws: s.throws.map(t => t.x !== undefined ? { x: t.x, y: t.y } : { ring: t.ring, n: t.n }) });
-    if (general) s.gfit = fit; else s.fit = fit;
-    save();
-  }
-  if (tok !== aimToken) return;
-  const S = general ? fit.S : [fit.s, 0, fit.s];
-  const hm = await latest('aim', 'heat', { S });
-  if (!hm || tok !== aimToken) return;
-  aimHM = hm; aimFit = { S, fit, general, n };
-  renderAimPanel(); drawAim();
-}
-function renderAimPanel() {
-  const hm = aimHM, f = aimFit, b = hm.best, p = place(b.x, b.y);
-  $('aimWhere').textContent = p.name;
-  $('aimPts').textContent = (p.near ? p.near[0].toUpperCase() + p.near.slice(1) + '. ' : '') + `About ${fmt(b.v)} points per dart, ${fmt(3 * b.v)} per visit.`;
-  const stats = f.general
-    ? [[fmt(f.fit.sx) + ' mm', 'sideways spread σx'], [fmt(f.fit.sy) + ' mm', 'up-down spread σy'], [f.fit.rho.toFixed(2), 'tilt ρ']]
-    : [[fmt(f.fit.sigma) + ' mm', 'spread σ']];
-  stats.push([String(f.n), 'darts used']);
-  $('aimStats').innerHTML = stats.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('');
-  const rows = [['Your best spot', b.v], ['Treble 20', D.lookup(hm, ...D.SPOTS.T20)], ['Treble 19', D.lookup(hm, ...D.SPOTS.T19)], ['Bullseye', D.lookup(hm, 0, 0)]];
-  const mx = Math.max(...rows.map(r => r[1]));
-  $('aimBars').innerHTML = rows.map(([l, v]) => `<li><span>${l}</span><span class="t"><i style="width:${(v / mx * 100).toFixed(1)}%"></i></span><b>${fmt(v)}</b></li>`).join('');
-  const loss = b.v - rows[1][1];
-  $('aimCost').textContent = loss > 0.05
-    ? `Aiming at treble 20 costs you ${fmt(loss)} points per dart, about ${Math.round(loss * 30)} points every 10 visits.`
-    : 'Treble 20 is your best target. Keep aiming there.';
-  $('aimFoot').textContent = (f.n < 30 ? 'Under 30 darts the estimate is rough. ' : '') +
-    (f.general ? 'The dashed oval around the target holds half your darts. ' : 'The dashed circle around the target holds half your darts. ') +
-    'Touch the heatmap to read any spot. Brighter means more points.';
-}
-function drawAim(pt) {
-  const cv = $('aboard'); if (!cv.offsetParent) return;
-  const { ctx, s } = setup(cv); drawHeat(ctx, aimHM);
-  if (!aimHM) return;
-  ellipse(ctx, aimHM.best.x, aimHM.best.y, aimFit.S, 1.1774);
-  marker(ctx, aimHM.best.x, aimHM.best.y, s);
-  if (pt) crosshair(ctx, pt.x, pt.y);
-}
-function readout(cv, readEl, getHM, redraw) {
-  let on = false;
-  const show = e => {
-    const hm = getHM(); if (!hm) return;
-    const p = toMM(cv, e); if (Math.hypot(p.x, p.y) > VIEW) { readEl.textContent = ''; redraw(); return; }
-    readEl.textContent = `${short(D.region(p.x, p.y))} · ${fmt(D.lookup(hm, p.x, p.y))} pts`; redraw(p);
-  };
-  cv.addEventListener('pointerdown', e => { on = true; show(e); });
-  cv.addEventListener('pointermove', e => { if (on || e.pointerType === 'mouse') show(e); });
-  const off = () => { on = false; readEl.textContent = ''; redraw(); };
-  cv.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') off(); });
-  cv.addEventListener('pointerleave', off); cv.addEventListener('pointercancel', off);
-}
-readout($('aboard'), $('aread'), () => aimHM, p => drawAim(p));
-
-// ---------- Explore view ----------
-let expHM = null, path = [], pathState = 'idle', jump = null;
-const sig = $('sig');
-function presets() {
-  const me = cur().fit && !cur().sample ? cur().fit.sigma : null;
-  const list = [[5, 'σ 5'], [jump ? jump.sigma : 16.9, jump ? `Switch at ${fmt(jump.sigma)}` : 'Switch point'], [26.9, '26.9 (paper author 2)'], [64.6, '64.6 (paper author 1)']];
-  if (me) list.push([Math.round(me * 10) / 10, `You: ${fmt(me)}`]);
-  const v = +sig.value;
-  $('presets').innerHTML = list.map(([s, l]) => `<button class="chip" data-s="${s}" aria-pressed="${Math.abs(v - s) < 0.05}">${l}</button>`).join('');
-}
-$('presets').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) { sig.value = b.dataset.s; onSig(); } });
-async function onSig() {
-  const v = +sig.value; state.sigma = v; $('eSig').textContent = fmt(v); presets(); drawChart();
-  const hm = await latest('explore', 'heat', { S: [v * v, 0, v * v] });
-  if (!hm || Math.abs(+sig.value - v) > 1e-9 && lanes.explore.next) return;
-  expHM = hm; expHM.sigma = v;
-  const p = place(hm.best.x, hm.best.y);
-  $('eBest').textContent = `Best aim: ${p.name}${p.near ? ', ' + p.near : ''}. ${fmt(hm.best.v)} points per dart; treble 20 gives ${fmt(D.lookup(hm, ...D.SPOTS.T20))}.`;
-  drawExplore(); save();
-}
-sig.addEventListener('input', onSig);
-function drawExplore(pt) {
-  const cv = $('eboard'); if (!cv.offsetParent) return;
-  const { ctx, s } = setup(cv); drawHeat(ctx, expHM);
-  if (path.length > 1) {
-    ctx.lineJoin = 'round'; ctx.lineWidth = 2.6; ctx.strokeStyle = 'rgba(10,20,16,.85)';
-    const seg = (a, b) => { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); };
-    for (const pass of [['rgba(10,20,16,.85)', 3.4], ['#4fc3ff', 1.6]]) {
-      ctx.strokeStyle = pass[0]; ctx.lineWidth = pass[1];
-      for (let i = 1; i < path.length; i++) if (Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y) < 30) seg(path[i - 1], path[i]);
-    }
-    if (jump) { ctx.setLineDash([3, 3]); ctx.strokeStyle = '#4fc3ff'; ctx.lineWidth = 1.2; seg(jump.from, jump.to); ctx.setLineDash([]); }
-  }
-  if (expHM) marker(ctx, expHM.best.x, expHM.best.y, s);
-  if (pt) crosshair(ctx, pt.x, pt.y);
-}
-readout($('eboard'), $('eread'), () => expHM, p => drawExplore(p));
-function startPath() {
-  if (pathState !== 'idle') return;
-  pathState = 'running'; path = [];
-  $('pathNote').textContent = 'Tracing the best aim for every σ from 0 to 100 mm…';
-  call('path', {}, pts => {
-    for (const p of pts) {
-      const prev = path[path.length - 1];
-      if (prev && !jump && Math.hypot(p.x - prev.x, p.y - prev.y) > 30) jump = { sigma: p.sigma, from: prev, to: p };
-      path.push(p);
-    }
-    $('pathNote').textContent = `Tracing the best aim… ${Math.round(path[path.length - 1].sigma)}%`;
-    drawExplore(); drawChart();
-  }).then(() => {
-    pathState = 'done';
-    $('pathNote').textContent = jump
-      ? `The blue line traces the best aim as σ grows from 0 to 100 mm. It sits on treble 20 until σ = ${fmt(jump.sigma)} mm, jumps to treble 19, then curls in toward the centre. The paper reports this switch at 16.4 mm on a coarser grid; the two targets are within 0.1 points of each other there.`
-      : 'The blue line traces the best aim as σ grows from 0 to 100 mm.';
-    presets(); drawExplore(); drawChart();
-  }, () => { pathState = 'idle'; $('pathNote').textContent = 'The path could not be computed on this device.'; });
-}
-function drawChart() {
-  const svg = $('chart'), W = svg.clientWidth || 320, H = 190, L = 30, Rr = 74, T = 10, B = 26;
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  const X = s => L + s / 100 * (W - L - Rr), Y = v => T + (1 - v / 60) * (H - T - B);
-  const ink = getComputedStyle(document.body).color;
-  let g = '';
-  for (const v of [0, 20, 40, 60]) g += `<line x1="${L}" x2="${W - Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
-  for (const s of [0, 25, 50, 75, 100]) g += `<text x="${X(s)}" y="${H - 6}" text-anchor="middle">${s}</text>`;
-  if (path.length > 1) {
-    const line = k => path.map((p, i) => `${i ? 'L' : 'M'}${X(p.sigma).toFixed(1)},${Y(p[k]).toFixed(1)}`).join('');
-    g += `<path d="${line('t20')}" fill="none" stroke="#d8322b" stroke-width="2" stroke-dasharray="5 4"/>`;
-    g += `<path d="${line('v')}" fill="none" stroke="${ink}" stroke-width="2.4"/>`;
-    const last = path[path.length - 1];
-    g += `<text class="lab" x="${X(last.sigma) + 6}" y="${Y(last.v) - 4}" style="fill:${ink}">Best spot</text>`;
-    g += `<text class="lab" x="${X(last.sigma) + 6}" y="${Y(last.t20) + 13}" style="fill:#d8322b">Treble 20</text>`;
-  }
-  const v = +sig.value;
-  g += `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}" stroke="#1f8a4c" stroke-width="2"/>`;
-  svg.innerHTML = g;
-}
-
-// ---------- Sessions ----------
-const dlg = $('sessDlg');
-function newSession() { const ns = { id: uid(), created: Date.now(), throws: [] }; state.sessions.unshift(ns); state.cur = ns.id; changed(); }
-function renderSessions() {
-  $('slist').innerHTML = state.sessions.map(s => {
-    const d = new Date(s.created), when = s.sample ? 'Sample throws' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-    const sg = s.fit ? ` · σ ${fmt(s.fit.sigma)} mm` : '';
-    return `<li class="${s.id === state.cur ? 'cur' : ''}"><span class="grow"><b>${when}</b><small>${s.throws.length} darts${sg}</small></span>` +
-      (s.id === state.cur ? '<small>Open</small>' : `<button class="ghost" data-open="${s.id}">Open</button>`) +
-      `<button class="ghost" data-del="${s.id}">Delete</button></li>`;
-  }).join('');
-}
-$('sessBtn').onclick = () => { renderSessions(); $('dlgMsg').textContent = ''; $('importBox').hidden = true; dlg.showModal(); };
-$('closeDlg').onclick = () => dlg.close();
-$('newSess').onclick = () => { newSession(); dlg.close(); location.hash = 'throw'; };
-$('slist').addEventListener('click', e => {
-  const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]');
-  if (o) { state.cur = o.dataset.open; changed(); dlg.close(); }
-  if (d) {
-    if (d.dataset.armed !== '1') { d.dataset.armed = '1'; d.textContent = 'Tap to delete'; d.style.color = 'var(--red)'; return; }
-    state.sessions = state.sessions.filter(s => s.id !== d.dataset.del);
-    if (!state.sessions.length) state.sessions.push(sampleSession());
-    if (!state.sessions.some(s => s.id === state.cur)) state.cur = state.sessions[0].id;
-    changed(); renderSessions();
-  }
-});
-$('copyData').onclick = async () => {
-  const data = JSON.stringify({ app: 'aim-coach', v: 1, sessions: state.sessions.filter(s => !s.sample).map(s => ({ id: s.id, created: s.created, throws: s.throws.map(t => t.x !== undefined ? { x: t.x, y: t.y } : { ring: t.ring, n: t.n }) })) });
-  try { await navigator.clipboard.writeText(data); $('dlgMsg').textContent = 'Copied. Paste it somewhere safe to keep a backup.'; }
-  catch (e) { $('importBox').hidden = false; $('importText').value = data; $('importText').select(); $('dlgMsg').textContent = 'Copying is blocked here. The data is selected below: copy it by hand.'; }
-};
-$('showImport').onclick = () => { $('importBox').hidden = false; $('importText').value = ''; $('importText').focus(); };
-$('doImport').onclick = () => {
-  try {
-    const d = JSON.parse($('importText').value), ok = t => t && ((typeof t.x === 'number' && typeof t.y === 'number') || (/^(DB|SB|S|D|T|M)$/.test(t.ring) && typeof t.n === 'number'));
-    const add = (d.sessions || []).filter(s => Array.isArray(s.throws)).map(s => ({ id: state.sessions.some(x => x.id === s.id) ? uid() : String(s.id || uid()), created: +s.created || Date.now(), throws: s.throws.filter(ok).map(t => t.x !== undefined ? { x: +t.x, y: +t.y } : { ring: t.ring, n: +t.n, j: Math.floor(Math.random() * 1e9) }) }));
-    if (!add.length) throw 0;
-    state.sessions = add.concat(state.sessions); state.cur = add[0].id; changed(); renderSessions();
-    $('importMsg').textContent = `Imported ${add.length} session${add.length > 1 ? 's' : ''}.`;
-  } catch (e) { $('importMsg').textContent = 'That text is not data copied from this app.'; }
-};
-
-// ---------- Routing and lifecycle ----------
-const VIEWS = ['throw', 'aim', 'explore'];
-function view() { const h = location.hash.slice(1); return VIEWS.includes(h) ? h : (cur().throws.length >= 10 ? 'aim' : 'throw'); }
-function route() {
-  const v = view();
-  for (const k of VIEWS) { $('v-' + k).classList.toggle('on', k === v); if (k === v) $('nav-' + k).setAttribute('aria-current', 'page'); else $('nav-' + k).removeAttribute('aria-current'); }
-  $('main').scrollTop = 0;
-  if (v === 'throw') drawThrow();
-  if (v === 'aim') refreshAim();
-  if (v === 'explore') { startPath(); if (!expHM) onSig(); else drawExplore(); drawChart(); }
-}
-function changed() {
-  save(); hot && hot.snapshot && hot.snapshot(() => state);
-  renderThrowPanel(); drawThrow();
-  if (view() === 'aim') refreshAim(); else aimToken++;
-}
-let rz;
-const ro = new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { drawThrow(); drawAim(); drawExplore(); drawChart(); }); });
-ro.observe($('main'));
-window.addEventListener('hashchange', route);
-
-function start(saved) {
-  state = load(saved && saved.v ? saved : null) || state;
-  sig.value = state.sigma != null ? state.sigma : 26.9; $('eSig').textContent = fmt(+sig.value);
-  setMult(1); modelBtns(); setMode(state.mode || 'keys'); renderThrowPanel(); route();
-  hot && hot.snapshot && hot.snapshot(() => state);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { drawThrow(); drawAim(); drawExplore(); });
-}
-if (hot && hot.ready) hot.ready(d => start(d)); else start(null);
-
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
-}
-}
-</script>
+<script src="js/util.js"></script>
+<script src="js/board.js"></script>
+<script src="js/entry.js"></script>
+<script src="js/store.js"></script>
+<script src="js/router.js"></script>
+<script src="js/aim-ui.js"></script>
+<!-- Play & Train load last: the aim coach keeps working if they fail (constitution §5) -->
+<script src="js/x01.js"></script>
+<script src="js/play-ui.js"></script>
 </body>
 </html>

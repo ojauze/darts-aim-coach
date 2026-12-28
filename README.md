@@ -12,6 +12,8 @@ It implements Tibshirani, Price & Taylor, ["A Statistician Plays Darts"](https:/
   - General model (σx, σy, ρ): importance sampling.
 - **σ explorer:** a slider shows how the best aim moves as accuracy changes, with the full path of best aims and the treble 20 → treble 19 switch.
 
+The **Play** tab scores X01 matches (101 to 1001) for one to four players on one phone: double- or straight-in, double-, master- or straight-out, single legs, first to N legs, or sets. Enter each visit as a total, dart by dart, or by tapping the board. Busts, impossible scores and unfinishable checkouts are caught, Undo can reopen a finished leg or match, and a match in progress survives closing the app.
+
 ## Install on iPhone
 
 1. Open the site in **Safari**.
@@ -24,18 +26,36 @@ On Android, Chrome offers **Install app** from its menu.
 
 | File | Purpose |
 |---|---|
-| `index.html` | The app: screens, drawing, sessions |
+| `index.html` | Page shell: styles, screens' markup, script tags |
 | `engine.js` | The maths: board geometry, FFT heatmaps, EM fits. Runs in a Web Worker. |
+| `js/util.js` | Small shared helpers and an event bus |
+| `js/board.js` | Board drawing and region names |
+| `js/entry.js` | Dart entry: keypad and tap-on-board |
+| `js/router.js` | Hash routes and the Play · Train · Stats · Aim tab bar |
+| `js/store.js` | On-device storage (IndexedDB, with a localStorage fallback) and the one-time migration |
+| `js/aim-ui.js` | Aim coach screens: Throw, Heatmap, Explore, Sessions |
+| `js/x01.js` | X01 rules engine: scoring, busts, check-in and checkout rules, legs and sets, undo (no screen code) |
+| `js/play-ui.js` | Play tab: match setup, game screen, checkout questions, leg and match results |
+| `tests/` | Node tests for the aim engine, the X01 rules and storage |
+| `specs/` | Specs, plans and tasks (spec-driven development) |
 | `sw.js` | Offline cache (service worker) |
 | `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png` | Home-screen install |
 
 There is no build step: these files are the site.
 
+Saved data lives on the device in IndexedDB (database `aim-coach`). Data saved by the first version under the localStorage key `dart-aim-v1` is moved there once, into the player "Me", and the old key is kept as a backup. Players are added and switched from the person button in the aim coach, or added in match setup; each has their own sessions. Matches are stored as the list of entries made, so scores, turns and winners are always worked out the same way, and Undo simply drops the last entry.
+
 ## Updating
 
-Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js`, for example to `aim-coach-v2`.
+Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js` (currently `aim-coach-v4`) to a new name.
 
 ## Checks
+
+Run the tests (Node 18 or later, no install needed):
+
+```
+node --test tests/*.test.js
+```
 
 The engine reproduces the paper's published figures:
 
