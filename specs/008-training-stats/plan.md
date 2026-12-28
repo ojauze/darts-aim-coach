@@ -1,7 +1,7 @@
 # 008: Training stats, plan
 
 **Spec:** [spec.md](spec.md), Accepted 2026-12-28
-**Status:** Implemented 2026-12-28 (iPhone check pending); deviations below
+**Status:** Implemented 2026-12-28 (deployed and checked on iPhone); deviations below
 **Builds on:** `js/drills.js` (004), `js/stats.js` and `js/stats-ui.js` (005)
 
 ## Constitution check

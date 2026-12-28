@@ -31,4 +31,4 @@ From [plan.md](plan.md). **[P]** marks tasks that can run in parallel within the
 - [x] **T018** Tests: AS-6, AS-7, a full 63-dart attempt, the bull round, variant keys and labels; older attempts unchanged.
 - [x] **T019** Implement the mode in `js/drills.js`.
 - [x] **T020** Setup screen Mode choice; progress line and finish screen (per-number hits).
-- [ ] **T021** On iPhone: play one attempt in each mode.
+- [x] **T021** On iPhone: play one attempt in each mode.

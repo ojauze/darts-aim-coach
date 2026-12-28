@@ -1,6 +1,6 @@
 # 004: Training drills
 
-**Status:** Implemented 2026-12-28: six drills in the Train tab, checked on iPhone. Around the clock "3 darts per number" mode added 2026-12-28, iPhone check pending. [Plan](plan.md), [tasks](tasks.md)
+**Status:** Implemented 2026-12-28: six drills in the Train tab, checked on iPhone. Around the clock "3 darts per number" mode added 2026-12-28, checked on iPhone. [Plan](plan.md), [tasks](tasks.md)
 **Feature set:** Play & Train
 **Priority:** P2
 **Depends on:** per-dart entry (000/001), stats (005)

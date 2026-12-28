@@ -16,4 +16,4 @@ From [plan.md](plan.md).
 
 ## Phase 3: integration
 - [x] **T009** Service worker files and cache bump; README; this spec set to **Implemented**.
-- [ ] **T010** On iPhone: open Training for each drill played; check the Doubles sources.
+- [x] **T010** On iPhone: open Training for each drill played; check the Doubles sources.

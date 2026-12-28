@@ -1,6 +1,6 @@
 # 008: Training stats
 
-**Status:** Implemented 2026-12-28, iPhone check pending: [plan](plan.md), [tasks](tasks.md)
+**Status:** Implemented 2026-12-28, checked on iPhone: [plan](plan.md), [tasks](tasks.md)
 **Feature set:** Play & Train
 **Priority:** P2
 **Depends on:** 004 (drill attempts, stored dart by dart) and 005 (Stats tab, doubles breakdown)
