@@ -50,6 +50,7 @@ On Android, Chrome offers **Install app** from its menu.
 | `js/play-ui.js` | Play tab: match setup, game screen, checkout questions, leg and match results |
 | `js/stats.js` | Stats maths: match summaries, records, rolling averages, doubles breakdown, CSV (no screen code) |
 | `js/coach.js` | Coach: five rules with thresholds and tests that turn recent games into tips (spec 011, no screen code) |
+| `js/awake.js` | Keeps the screen on while a match or drill is live, with the Screen Wake Lock API (spec 012) |
 | `js/stats-ui.js` | Stats tab: overview, trend charts, records, history, match detail, doubles, export and import |
 | `js/checkout.js` | Checkout routes for every score and rule, generated from ranking rules; set-up advice (no screen code) |
 | `js/skill-checkout.js` | Checkout advice for the player's spread: chance of finishing this visit, expected visits, best aims (no screen code; runs in the worker) |
@@ -77,7 +78,7 @@ Saved data lives on the device in IndexedDB (database `aim-coach`). Data saved b
 
 ## Updating
 
-Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js` (currently `aim-coach-v17`) to a new name.
+Edit the files, commit and push. GitHub Pages redeploys within a minute or two. An installed app picks up the change on its next launch, after it has fetched the new files once. To force every device to drop its old cache, change `CACHE` in `sw.js` (currently `aim-coach-v18`) to a new name.
 
 ## Checks
 
