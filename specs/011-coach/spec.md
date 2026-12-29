@@ -1,6 +1,6 @@
 # 011: Coach
 
-**Status:** In progress: [plan](plan.md), [tasks](tasks.md)
+**Status:** Implemented 2026-12-29, checked on iPhone: [plan](plan.md), [tasks](tasks.md)
 **Feature set:** Play & Train
 **Priority:** P2
 **Depends on:** 001 (X01 darts and visits), 004 (drills, to suggest one), 005 (Stats tab, doubles breakdown), 008 (training doubles)
