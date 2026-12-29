@@ -1,6 +1,6 @@
 # 013: More drills
 
-**Status:** In progress 2026-12-29: [plan](plan.md), [tasks](tasks.md)
+**Status:** Implemented 2026-12-29, checked on iPhone: [plan](plan.md), [tasks](tasks.md)
 **Feature set:** Play & Train
 **Priority:** P2
 **Depends on:** 004 (drill model, Train tab), 008 (training stats); prepares the My Dart Training import (014)
