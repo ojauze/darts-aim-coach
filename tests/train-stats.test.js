@@ -44,8 +44,8 @@ test('AS-2: Around the clock modes and hit options are separate variants; groups
     attempt('atc', { style: 'three' }, three, 'B'),
   ];
   const g = TS.groups(TS.entries(ms, 'A'));
-  assert.deepEqual(g.map(x => x.drillId), ['atc', 's99']);
-  assert.deepEqual(g[0].variants.map(v => v.key).sort(), ['D', 'any', 'three:any']);
+  assert.deepEqual(g.map(x => x.drillId), ['s99', 'atc'], 'Train tab order: Scoring group first (013 FR-003)');
+  assert.deepEqual(g[1].variants.map(v => v.key).sort(), ['D', 'any', 'three:any']);
   assert.equal(TS.latest(TS.entries(ms, 'A')).drillId, 's99');
   const t = TS.entries(ms, 'A').filter(e => e.variant === 'three:any');
   const x = TS.extras(t);
@@ -111,4 +111,29 @@ test('T003: the doubles breakdown by source: all, matches, training', () => {
   // another player's attempt is not counted
   a.playerIds = ['B'];
   assert.equal(row(Stats.doublesBreakdown([m, a], 'A'), 'D10').attempts, 1);
+});
+
+test('013 FR-004: extras for the new drills', () => {
+  const rep = (d, k) => Array.from({ length: k }, () => d);
+  const part1 = [10, 11, 12, 13, 14, 15].flatMap(n => [S(n), Dd(n), T(n)]);
+  const jdcAll = [...part1, ...Array.from({ length: 20 }, (_, i) => Dd(i + 1)), DB, ...[15, 16, 17, 18, 19, 20].flatMap(n => [T(n), S(n), Dd(n)])];
+  const jdcNone = rep(M, 57);
+  const ms = [
+    attempt('jdc', {}, jdcAll), attempt('jdc', {}, jdcNone),
+    attempt('shanghai', { to: 7 }, [S(1), Dd(1), T(1), ...rep(M, 18)]),
+    attempt('halveit', {}, rep(M, 27)),
+    attempt('d420', {}, [Dd(1), ...rep(M, 62)]),
+    attempt('rtw', {}, [S(1), ...rep(M, 59)]),
+    attempt('highscore', { visits: 3 }, rep(T(20), 9)),
+    attempt('a1', {}, rep([20, 19, 18, 17, 16, 15, 14, 13].flatMap(n => [S(n), S(n), M]), 5).flat()),
+  ];
+  const ex = id => TS.extras(TS.entries(ms, 'A').filter(e => e.drillId === id));
+  const j = ex('jdc');
+  assert.deepEqual(j.parts, [525, 550, 615]); assert.equal(j.doubles, 21); assert.equal(j.of, 42); assert.equal(j.grade, 'Black');
+  assert.deepEqual(ex('shanghai'), { shanghais: 1, of: 1 });
+  assert.deepEqual(ex('halveit'), { halvings: 9, never: 0, of: 1 });
+  assert.deepEqual(ex('d420'), { hits: 1, darts: 63 });
+  assert.deepEqual(ex('rtw'), { hits: 1, darts: 60 });
+  assert.equal(ex('highscore').avg3, 180);
+  assert.equal(ex('a1').darts, 120);
 });

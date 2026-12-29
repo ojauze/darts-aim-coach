@@ -270,6 +270,8 @@ button.link{font:inherit;font-size:14px;background:none;border:0;padding:4px 0;c
 .cot tr.no td{color:var(--mute)}
 .cot tr.no td.r{font-weight:400}
 /* Training drills (spec 004) */
+.dgh{font:400 22px/1 var(--disp);letter-spacing:.02em;color:var(--mute);margin:18px 0 8px}
+.dgroups .dgh:first-child{margin-top:4px}
 .drills li{padding:0;background:none}
 .drills button{display:grid;gap:2px;width:100%;text-align:left;padding:12px 14px;border-radius:8px;background:var(--card);border-left:4px solid var(--blue)}
 .drills b{font-weight:600;font-size:17px}
@@ -410,7 +412,7 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
   </section>
   <section class="view trainv" id="v-train" aria-label="Train">
     <div class="panel" id="tPick">
-      <ul class="slist drills" id="tList" aria-label="Drills"></ul>
+      <div class="dgroups" id="tList"></div>
       <div class="opt"><span class="lab" id="coLab">Checkout routes</span>
         <div class="seg" role="group" aria-labelledby="coLab" id="coRule">
           <button data-rule="double" aria-pressed="true">Double out</button><button data-rule="master" aria-pressed="false">Master out</button><button data-rule="straight" aria-pressed="false">Straight out</button>

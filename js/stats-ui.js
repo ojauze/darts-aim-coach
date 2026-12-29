@@ -156,6 +156,9 @@ function trainValue(drillId, o, v) {
   if (drillId === 'bobs27') return `${Math.round(v)} pts`;
   if (drillId === 'c121') return `${Math.round(v)}`;
   if (drillId === 'doubles' || drillId === 'target') return `${v.toFixed(1)}%`;
+  if (['catch40', 'jdc', 'shanghai', 'halveit', 'highscore', 'rtw'].includes(drillId)) return `${Math.round(v)} pts`;
+  if (drillId === 'd420') { const r = Math.round(v); return `${r < 0 ? '\u2212' + -r : r} left`; }
+  if (drillId === 'a1') return `${v.toFixed(1)} rounds`;
   return v.toFixed(2);
 }
 const pctOf = (h, n) => n ? Math.round(100 * h / n) + '%' : '–';
@@ -223,6 +226,22 @@ function trainMore(list, o) {
       const m10 = Stats.aggregate(myEntries().slice(-10).map(e => e.s)).avg3;
       return tiles(tile(f1(x.avg3), 'average, all attempts') + (m10 !== null && m10 !== undefined ? tile(f1(m10), 'match average, last 10') : ''));
     }
+    // 013 FR-004
+    case 'catch40':
+      return tiles(tile(pctOf(x.finished, x.of), `finished, ${x.finished} of ${plural(x.of, 'checkout')}`));
+    case 'jdc':
+      return tiles(tile(esc(x.grade), 'best grade') + tile(Math.round(x.parts[0]), 'part 1, average') + tile(Math.round(x.parts[1]), 'doubles, average') +
+        tile(Math.round(x.parts[2]), 'part 3, average') + tile(pctOf(x.doubles, x.of), `doubles hit, ${x.doubles} of ${x.of}`));
+    case 'shanghai':
+      return tiles(tile(x.shanghais, x.shanghais === 1 ? 'Shanghai' : 'Shanghais') + tile(x.of, x.of === 1 ? 'attempt' : 'attempts'));
+    case 'halveit':
+      return tiles(tile(x.halvings.toFixed(1), 'halvings per attempt') + tile(`${x.never} of ${x.of}`, 'never halved'));
+    case 'd420': case 'rtw':
+      return tiles(tile(pctOf(x.hits, x.darts), `hit, ${x.hits} of ${plural(x.darts, 'dart')}`));
+    case 'highscore':
+      return tiles(tile(f1(x.avg3), '3-dart average, all attempts'));
+    case 'a1':
+      return tiles(tile(Math.round(x.darts), 'darts per attempt, average'));
   }
   return '';
 }

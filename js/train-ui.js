@@ -58,11 +58,14 @@ function bestText(id) {
   const v = Drills.variantLabel(id, key);
   return `Best: ${b.summary.text}${v ? ` (${v.toLowerCase()})` : ''}`;
 }
+// 013 FR-003: drills in four groups
 function renderPick() {
-  $('tList').innerHTML = Drills.DRILLS.map(d => {
+  const item = d => {
     const best = T.ready ? bestText(d.id) : '';
     return `<li><button data-drill="${d.id}"><b>${esc(d.name)}</b><small>${esc(d.summary)}</small>${best ? `<small class="best">${esc(best)}</small>` : ''}</button></li>`;
-  }).join('');
+  };
+  $('tList').innerHTML = Drills.GROUPS.map((g, i) => `<h2 class="dgh" id="dgh${i}">${esc(g.name)}</h2>
+    <ul class="slist drills" aria-labelledby="dgh${i}">${g.ids.map(id => item(Drills.get(id))).join('')}</ul>`).join('');
 }
 $('tList').onclick = e => {
   const b = e.target.closest('[data-drill]'); if (!b) return;
@@ -96,6 +99,13 @@ function renderSetup() {
     h += chips('Target', 'target', ['T20', 'T19', 'T18', 'Bull', '25', 'D20', 'D16', 'S20']);
     h += seg('Darts', 'n', [[15, '15'], [30, '30'], [60, '60']]);
     h += '<p class="sub">Use Board entry during the drill to see which way you miss and how far.</p>';
+  } else if (d.id === 'shanghai') {
+    h += seg('Numbers', 'to', [[7, '1 to 7'], [10, '1 to 10'], [20, '1 to 20']]);
+  } else if (d.id === 'highscore') {
+    h += seg('Visits', 'visits', [[3, '3'], [10, '10'], [20, '20']]);
+  } else if (d.id === 'a1') {
+    h += seg('Bull at the end', 'bull', [[false, 'Off'], [true, 'On']]);
+    h += '<p class="sub">Any single of the number counts (the original drill asks for the outer single).</p>';
   }
   const hs = humans();
   if (hs.length > 1) h += `<div class="opt"><span class="lab">Player</span><div class="chips" role="group" aria-label="Player">${
@@ -136,7 +146,7 @@ function renderDrill() {
   $('tProg').textContent = Drills.progress(a, st);
   // 121 checkout: the standard route for what is left (003)
   let co = '';
-  if (a.drillId === 'c121' && window.Checkout) {
+  if ((a.drillId === 'c121' || a.drillId === 'catch40') && window.Checkout) {
     const r = Checkout.route('double', st.rem, 3 - st.dartsInVisit);
     co = r ? `Out <b>${Checkout.label(r)}</b>` : 'No finish this visit';
   }
@@ -151,7 +161,7 @@ function drawOn(cv, withDarts) {
   const { ctx, s } = Board.setup(cv);
   Board.drawPhysical(ctx);
   let regions = Drills.target(T.attempt, T.st).regions;
-  if (T.attempt.drillId === 'c121' && window.Checkout) { // 121: light up the route's next dart
+  if ((T.attempt.drillId === 'c121' || T.attempt.drillId === 'catch40') && window.Checkout) { // 121: light up the route's next dart
     const r = Checkout.route('double', T.st.rem, 3 - T.st.dartsInVisit);
     regions = r ? [r[0]] : [];
   }
@@ -266,6 +276,15 @@ function more(a, sc) {
   if (a.drillId === 'atc' && dt.per) return perNumber(dt.per);
   if (a.drillId === 'c121') return `<p class="sub">Finished ${dt.successes} of ${dt.attempts} attempts (${Math.round(dt.rate)}%).</p>`;
   if (a.drillId === 'bobs27' && sc.failed) return '<p class="sub">The score fell to zero or below, so the drill ended early.</p>';
+  // 013 FR-004
+  if (a.drillId === 'catch40') return `<p class="sub">Finished ${dt.finished} of ${dt.checkouts} checkouts.</p>`;
+  if (a.drillId === 'jdc') return `<p class="sub">Part 1: ${dt.parts[0]} · doubles: ${dt.parts[1]} (${dt.doubles} of 21 hit) · part 3: ${dt.parts[2]}.</p>`;
+  if (a.drillId === 'shanghai') return `<p class="sub">${dt.shanghais ? plural(dt.shanghais, 'Shanghai') + ': single, double and treble in one visit.' : 'No Shanghai this time: single, double and treble in one visit.'}</p>`;
+  if (a.drillId === 'halveit') return `<p class="sub">${dt.halvings ? 'Halved ' + (dt.halvings === 1 ? 'once' : dt.halvings + ' times') + '.' : 'Never halved.'}</p>`;
+  if (a.drillId === 'd420') return `<p class="sub">Hit ${dt.hits} of ${dt.darts} darts at the double. Zero or less is the benchmark.</p>`;
+  if (a.drillId === 'highscore') return `<p class="sub">3-dart average ${dt.avg3.toFixed(2)}.</p>`;
+  if (a.drillId === 'a1') return `<p class="sub">${plural(dt.darts, 'dart')}. The best possible is 5 rounds.</p>`;
+  if (a.drillId === 'rtw') return `<p class="sub">Hit ${dt.hits} of ${dt.darts} darts (${Math.round(dt.rate)}%).</p>`;
   return '';
 }
 // Around the clock, 3 darts per number: hits on each number and the bull, out of 3

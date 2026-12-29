@@ -80,6 +80,19 @@ var TrainStats = (function () {
       return out;
     }
     if (id === 's99') { var darts = sum(function (st) { return st.darts; }); return { avg3: darts ? 3 * sum(function (st) { return st.pts; }) / darts : null }; }
+    // 013 FR-004
+    var hd = function () { return { hits: sum(function (st) { return st.hits; }), darts: sum(function (st) { return st.darts; }) }; };
+    if (id === 'catch40') return { finished: sum(function (st) { return st.finished; }), of: sum(function (st) { return st.results.length; }) };
+    if (id === 'jdc') {
+      var last = sts.slice(-10);
+      return { parts: [0, 1, 2].map(function (k) { return mean(last.map(function (st) { return st.parts[k]; })); }),
+        doubles: sum(function (st) { return st.doubles; }), of: 21 * sts.length, grade: DR.get('jdc').grade(Math.max.apply(null, list.map(function (e) { return e.value; }))) };
+    }
+    if (id === 'shanghai') return { shanghais: sum(function (st) { return st.shanghais; }), of: sts.length };
+    if (id === 'halveit') return { halvings: mean(sts.map(function (st) { return st.halvings; })), never: sts.filter(function (st) { return !st.halvings; }).length, of: sts.length };
+    if (id === 'd420' || id === 'rtw') return hd();
+    if (id === 'highscore') { var hdarts = sum(function (st) { return st.darts; }); return { avg3: hdarts ? 3 * sum(function (st) { return st.pts; }) / hdarts : null }; }
+    if (id === 'a1') return { darts: mean(sts.map(function (st) { return st.darts; })) };
     return {};
   }
 

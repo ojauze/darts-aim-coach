@@ -268,3 +268,134 @@ test('3 darts per number: variant keys and labels; older attempts keep theirs', 
   const p = play('atc', { style: 'three' }, [S(1)]);
   assert.match(Dr.progress(p.a, p.st), /^Number 1 of 20, then the bull · dart 2 of 3 · 1 hit$/);
 });
+
+// ---------- Spec 013: more drills ----------
+const rep = (darts, k) => Array.from({ length: k }, () => darts).flat();
+const sc = r => Dr.score(r.a, r.st);
+
+test('013 AS-1 to AS-3: Catch 40 points, busts and the 6-dart limit', () => {
+  let r = play('catch40', {}, [T(15), Dd(8)]);
+  assert.equal(r.st.pts, 3); assert.equal(r.st.target, 62); assert.equal(r.st.rem, 62);
+  r = play('catch40', {}, [T(15), Dd(8), T(20), S(2)]);
+  assert.equal(r.st.target, 62, 'a bust keeps the checkout'); assert.equal(r.st.rem, 62);
+  assert.equal(r.st.dartsInAttempt, 3, 'the bust ends the visit: its third dart counts as thrown');
+  assert.match(Dr.progress(r.a, r.st), /3 darts left/);
+  r = play('catch40', {}, [T(15), Dd(8), S(10), S(20), Dd(16), ...rep([M], 6)]);
+  assert.equal(r.st.target, 64, '6 darts without a finish moves on');
+  assert.deepEqual(r.st.results.map(x => x.pts), [3, 2, 0]);
+});
+
+test('013 AS-4: Catch 40, 99 in three darts scores 3; a perfect game is 120', () => {
+  const st = Dr.get('catch40');
+  assert.equal(st.worth(99, 3), 3); assert.equal(st.worth(98, 3), 2); assert.equal(st.worth(70, 5), 1); assert.equal(st.worth(70, 0), 0);
+  // perfect: every checkout in 2 darts (99 in 3) with a treble or single bull, then a double
+  const darts = [];
+  for (let t = 61; t <= 100; t++) {
+    if (t === 99) { darts.push(T(19), S(10), Dd(16)); continue; }
+    let done = false;
+    for (const first of [...Array.from({ length: 20 }, (_, i) => T(20 - i)), ...Array.from({ length: 20 }, (_, i) => S(20 - i)), SB, DB]) {
+      const left = t - (first.ring === 'T' ? 3 * first.n : first.ring === 'SB' ? 25 : first.ring === 'DB' ? 50 : first.n);
+      if (left === 50) { darts.push(first, DB); done = true; break; }
+      if (left >= 2 && left <= 40 && left % 2 === 0) { darts.push(first, Dd(left / 2)); done = true; break; }
+    }
+    assert.ok(done, 'no 2-dart finish for ' + t);
+  }
+  const r = play('catch40', {}, darts);
+  assert.ok(Dr.done(r.a, r.st)); assert.equal(sc(r).value, 120); assert.equal(sc(r).detail.finished, 40);
+});
+
+test('013 AS-5 to AS-7: JDC bonus visit, doubles part, perfect 3380 and grade Black', () => {
+  let r = play('jdc', {}, [S(10), T(10), Dd(10)]);
+  assert.equal(r.st.parts[0], 160); assert.equal(r.st.bonuses, 1);
+  r = play('jdc', {}, [T(11), T(11), S(11)]);
+  assert.equal(r.st.parts[0], 0, 'darts at 10 when the target is 10: 11s score nothing');
+  r = play('jdc', {}, [M, M, M, T(11), T(11), S(11)]);
+  assert.equal(r.st.parts[0], 77); assert.equal(r.st.bonuses, 0, 'two trebles and a single: no bonus');
+  const part1 = [10, 11, 12, 13, 14, 15].flatMap(n => [S(n), Dd(n), T(n)]);
+  r = play('jdc', {}, [...part1, ...rep([M], 6), Dd(7)]);
+  assert.equal(r.st.parts[1], 50, 'D7 at D7 scores 50'); assert.equal(Dr.target(r.a, r.st).label, 'D8');
+  r = play('jdc', {}, [...part1, ...rep([M], 20), SB]);
+  assert.equal(r.st.parts[1], 0, 'the outer bull scores nothing in part 2');
+  const doubles = [...Array.from({ length: 20 }, (_, i) => Dd(i + 1)), DB];
+  const part3 = [15, 16, 17, 18, 19, 20].flatMap(n => [T(n), S(n), Dd(n)]);
+  r = play('jdc', {}, [...part1, ...doubles, ...part3]);
+  assert.ok(Dr.done(r.a, r.st)); assert.equal(r.a.events.length, 57);
+  assert.deepEqual(r.st.parts, [1050, 1100, 1230]); assert.equal(sc(r).value, 3380); assert.equal(sc(r).detail.grade, 'Black');
+  assert.equal(Dr.get('jdc').grade(149), 'White'); assert.equal(Dr.get('jdc').grade(150), 'Purple'); assert.equal(Dr.get('jdc').grade(849), 'Red');
+});
+
+test('013 AS-8: Shanghai round scores and counts; maxima for 7, 10 and 20', () => {
+  let r = play('shanghai', {}, [M, M, M, M, M, M, T(3), S(3), Dd(3)]);
+  assert.equal(r.st.pts, 18); assert.equal(r.st.shanghais, 1); assert.equal(Dr.target(r.a, r.st).label, '4');
+  for (const [to, max] of [[7, 252], [10, 495], [20, 1890]]) {
+    r = play('shanghai', { to }, Array.from({ length: to }, (_, i) => [T(i + 1), T(i + 1), T(i + 1)]).flat());
+    assert.ok(Dr.done(r.a, r.st)); assert.equal(sc(r).value, max);
+  }
+  assert.equal(Dr.variantKey(r.a), '20'); assert.equal(Dr.variantLabel('shanghai', '7'), '1 to 7');
+});
+
+test('013 AS-9 and AS-10: Halve-It halving rounds down; any double counts the bull; maximum 1465', () => {
+  let r = play('halveit', {}, [M, M, S(14)]);
+  assert.equal(r.st.pts, 20); assert.equal(r.st.halvings, 1);
+  r = play('halveit', {}, [S(15), M, M, M, M, M]);
+  assert.equal(r.st.pts, 27, '55 halved, rounded down');
+  r = play('halveit', {}, [M, M, M, M, M, M, Dd(20), Dd(5), DB]);
+  assert.equal(r.st.pts, 10 + 100, '40 → 20 → 10, then D20 + D5 + bull');
+  assert.equal(Dr.target(r.a, r.st).label, '17');
+  r = play('halveit', {}, [...rep([T(15)], 3), ...rep([T(16)], 3), ...rep([DB], 3), ...rep([T(17)], 3), ...rep([T(18)], 3), ...rep([T(20)], 3), ...rep([T(19)], 3), ...rep([T(20)], 3), ...rep([DB], 3)]);
+  assert.ok(Dr.done(r.a, r.st)); assert.equal(sc(r).value, 1465, '40 + 135 + 144 + 150 + 153 + 162 + 180 + 171 + 180 + 150');
+});
+
+test('013 AS-11: 420 takes hits off; lower is better; best −990', () => {
+  let r = play('d420', {}, [Dd(1), Dd(1), M]);
+  assert.equal(r.st.pts, 416); assert.equal(Dr.target(r.a, r.st).label, 'D2');
+  r = play('d420', {}, [...Array.from({ length: 20 }, (_, i) => rep([Dd(i + 1)], 3)).flat(), DB, DB, DB]);
+  assert.ok(Dr.done(r.a, r.st)); assert.equal(sc(r).value, -990); assert.equal(sc(r).better, 'lower');
+  assert.match(sc(r).text, /^\u2212990 left/);
+  assert.deepEqual(Dr.doubleDarts(r.a).slice(0, 2), [{ target: 'D1', hit: true }, { target: 'D1', hit: true }]);
+  assert.equal(Dr.doubleDarts(r.a).length, 63);
+});
+
+test('013: Highscore totals a set number of visits', () => {
+  const r = play('highscore', { visits: 3 }, [T(20), T(20), T(20), DB, SB, S(1), M, M, M]);
+  assert.ok(Dr.done(r.a, r.st)); assert.equal(sc(r).value, 256); assert.equal(sc(r).detail.avg3, 85.33);
+  assert.equal(Dr.variantKey(r.a), '3');
+});
+
+test('013 AS-12: A1 marks need two singles; five marks close; a perfect run is 5 rounds', () => {
+  let r = play('a1', {}, [S(20), S(20), T(20)]);
+  assert.equal(r.st.marks[20], 1); assert.equal(Dr.target(r.a, r.st).label, 'S19');
+  r = play('a1', {}, [S(20), T(20), Dd(20)]);
+  assert.equal(r.st.marks[20], 0);
+  const pass = [20, 19, 18, 17, 16, 15, 14, 13].flatMap(n => [S(n), S(n), M]);
+  r = play('a1', {}, rep(pass, 5));
+  assert.ok(Dr.done(r.a, r.st)); assert.equal(sc(r).value, 5); assert.equal(sc(r).better, 'lower'); assert.equal(r.st.darts, 120);
+  // a target closed early leaves the list: after 5 passes with 20 always marked and 19 never, 20 is closed
+  const miss19 = [20, 19, 18, 17, 16, 15, 14, 13].flatMap(n => n === 19 ? [M, M, M] : [S(n), S(n), S(n)]);
+  r = play('a1', {}, rep(miss19, 5));
+  assert.deepEqual(r.st.open, [19]); assert.equal(r.st.rounds, 6);
+  r = play('a1', { bull: true }, []);
+  assert.equal(r.st.open.length, 9); assert.equal(Dr.variantLabel('a1', Dr.variantKey(r.a)), '20 to 13 and the bull');
+});
+
+test('013 AS-13: Round the World Scoring counts 1, 2, 3; maximum 180', () => {
+  let r = play('rtw', {}, [S(1), Dd(1), T(1)]);
+  assert.equal(r.st.pts, 6); assert.equal(Dr.target(r.a, r.st).label, '2');
+  r = play('rtw', {}, Array.from({ length: 20 }, (_, i) => rep([T(i + 1)], 3)).flat());
+  assert.ok(Dr.done(r.a, r.st)); assert.equal(sc(r).value, 180);
+});
+
+test('013 AS-14 and FR-005: four picker groups hold every drill once; Catch 40 doubles count as in 121', () => {
+  assert.deepEqual(Dr.GROUPS.map(g => g.name), ['Scoring', 'Doubles', 'Checkouts', 'All round']);
+  const ids = Dr.GROUPS.flatMap(g => g.ids);
+  assert.equal(ids.length, 14); assert.equal(new Set(ids).size, 14);
+  assert.deepEqual(Dr.DRILLS.map(d => d.id), ids);
+  const r = play('catch40', {}, [T(15), Dd(8)]);
+  assert.deepEqual(Dr.doubleDarts(r.a), [{ target: 'D8', hit: true }]);
+  // every new drill summarizes and undoes like the others
+  for (const id of ['catch40', 'jdc', 'shanghai', 'halveit', 'd420', 'highscore', 'a1', 'rtw']) {
+    const x = play(id, {}, [S(20), S(19)]);
+    Dr.undo(x.a); assert.equal(x.a.events.length, 1);
+    assert.ok(Dr.summarize(x.a).text, id);
+  }
+});

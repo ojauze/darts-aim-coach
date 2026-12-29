@@ -225,8 +225,241 @@ var Drills = (function () {
     score: function (st) { var v = st.darts ? Math.round(300 * st.pts / st.darts) / 100 : 0; return { value: v, better: 'higher', text: 'Average ' + v.toFixed(2), detail: { pts: st.pts, darts: st.darts } }; },
   };
 
-  var DRILLS = [atc, bobs27, c121, doubles, target, s99], BY = {};
-  DRILLS.forEach(function (d) { BY[d.id] = d; });
+  // ---------- Spec 013: more drills ----------
+  var SDT = function (d, n) { return (d.ring === 'S' || d.ring === 'D' || d.ring === 'T') && d.n === n; };
+  var numRegions = function (n) { return [{ ring: 'S', n: n }, { ring: 'D', n: n }, { ring: 'T', n: n }]; };
+  var BULLS = [{ ring: 'SB', n: 25 }, { ring: 'DB', n: 50 }];
+  var signed = function (v) { return v < 0 ? '\u2212' + -v : String(v); };
+  var dartOf3 = function (st) { return 'dart ' + Math.min(st.inVisit + 1, 3) + ' of 3'; };
+
+  // Catch 40: check out 61 … 100, up to 6 darts each, double-out with busts as in 001 (and as 121 checkout).
+  // Finished in 2 darts = 3 pts, in 3 = 2 (99 in 3 = 3, as 99 has no 2-dart finish), in 4–6 = 1, else 0.
+  var catch40 = {
+    id: 'catch40', name: 'Catch 40',
+    summary: 'Check out 61 to 100, six darts for each. Two darts score 3, three darts 2, four to six 1. Score: points, more is better.',
+    defaults: {},
+    init: function () { return { target: 61, rem: 61, visitStart: 61, dartsInAttempt: 0, dartsInVisit: 0, pts: 0, finished: 0, results: [] }; },
+    worth: function (target, darts) { return !darts ? 0 : darts <= 2 ? 3 : darts === 3 ? (target === 99 ? 3 : 2) : 1; },
+    next: function (st, darts) {
+      var p = catch40.worth(st.target, darts);
+      st.results.push({ target: st.target, darts: darts, pts: p });
+      st.pts += p; if (darts) st.finished++;
+      st.target++; st.rem = st.visitStart = st.target; st.dartsInAttempt = 0; st.dartsInVisit = 0;
+    },
+    step: function (st, d) {
+      var r = st.rem - score(d);
+      st.dartsInAttempt++; st.dartsInVisit++;
+      if (r === 0 && X.isFinishingDart(d, 'double')) { catch40.next(st, st.dartsInAttempt); return; }
+      if (r < 2) { st.dartsInAttempt += 3 - st.dartsInVisit; st.rem = st.visitStart; st.dartsInVisit = 0; }
+      else { st.rem = r; if (st.dartsInVisit === 3) { st.visitStart = r; st.dartsInVisit = 0; } }
+      if (st.dartsInAttempt >= 6) catch40.next(st, 0);
+    },
+    done: function (st) { return st.target > 100; },
+    target: function (st) { return { label: String(st.rem), regions: [] }; },
+    progress: function (st) { return 'Checkout ' + Math.min(st.target - 60, 40) + ' of 40 · ' + st.pts + ' pts · ' + plural(6 - st.dartsInAttempt, 'dart') + ' left'; },
+    score: function (st) {
+      var n = st.results.length;
+      return { value: st.pts, better: 'higher', text: st.pts + ' pts', detail: { finished: st.finished, checkouts: n } };
+    },
+  };
+
+  // JDC Challenge: part 1 a visit at each of 10–15 (dart value, +100 for S, D and T of the number in one visit);
+  // part 2 one dart at each of D1–D20 (50 a hit) and the inner bull (100); part 3 as part 1 on 15–20. 57 darts.
+  var JDC_GRADES = [[850, 'Black'], [700, 'Red'], [600, 'Blue'], [450, 'Green'], [300, 'Yellow'], [150, 'Purple'], [0, 'White']];
+  var jdc = {
+    id: 'jdc', name: 'JDC Challenge',
+    summary: 'Shanghai on 10 to 15, one dart at every double and the bull, then Shanghai on 15 to 20. Score: points and a JDC grade.',
+    defaults: {},
+    DARTS: 57,
+    at: function (i) {
+      if (i < 18) return { part: 0, n: 10 + Math.floor(i / 3), first: i % 3 === 0, last: i % 3 === 2 };
+      if (i < 39) { var k = i - 18; return { part: 1, region: k === 20 ? { ring: 'DB', n: 50 } : { ring: 'D', n: k + 1 } }; }
+      return { part: 2, n: 15 + Math.floor((i - 39) / 3), first: (i - 39) % 3 === 0, last: (i - 39) % 3 === 2 };
+    },
+    grade: function (pts) { for (var g = 0; g < JDC_GRADES.length; g++) if (pts >= JDC_GRADES[g][0]) return JDC_GRADES[g][1]; return 'White'; },
+    init: function () { return { i: 0, parts: [0, 0, 0], rings: {}, bonuses: 0, doubles: 0 }; },
+    step: function (st, d) {
+      var L = jdc.at(st.i);
+      if (L.part === 1) {
+        if (same(d, L.region)) { st.doubles++; st.parts[1] += L.region.ring === 'DB' ? 100 : 50; }
+      } else {
+        if (L.first) st.rings = {};
+        if (SDT(d, L.n)) { st.parts[L.part] += score(d); st.rings[d.ring] = 1; }
+        if (L.last && st.rings.S && st.rings.D && st.rings.T) { st.parts[L.part] += 100; st.bonuses++; }
+      }
+      st.i++;
+    },
+    total: function (st) { return st.parts[0] + st.parts[1] + st.parts[2]; },
+    done: function (st) { return st.i >= jdc.DARTS; },
+    target: function (st) {
+      var L = jdc.at(Math.min(st.i, jdc.DARTS - 1));
+      if (L.part === 1) return { label: code(L.region), regions: [L.region] };
+      return { label: String(L.n), regions: numRegions(L.n) };
+    },
+    progress: function (st) {
+      var L = jdc.at(Math.min(st.i, jdc.DARTS - 1));
+      var where = L.part === 1 ? 'Part 2 of 3: doubles, dart ' + (st.i - 17) + ' of 21' : 'Part ' + (L.part + 1) + ' of 3: Shanghai ' + (L.part ? '15 to 20' : '10 to 15') + ', dart ' + ((st.i - (L.part ? 39 : 0)) % 3 + 1) + ' of 3';
+      return where + ' · ' + jdc.total(st) + ' pts';
+    },
+    score: function (st) {
+      var t = jdc.total(st), g = jdc.grade(t);
+      return { value: t, better: 'higher', text: t + ' pts · ' + g, detail: { grade: g, parts: st.parts.slice(), bonuses: st.bonuses, doubles: st.doubles } };
+    },
+  };
+
+  // Shanghai (solo): round k is a visit at number k (1–7, 1–10 or 1–20); dart value on k only.
+  // A single, a double and a treble of k in one visit is a Shanghai: counted, no bonus (013 decision 3).
+  var shanghai = {
+    id: 'shanghai', name: 'Shanghai',
+    summary: 'A visit at each number in turn; only that number scores. Single, double and treble in one visit is a Shanghai. Score: points.',
+    defaults: { to: 20 },
+    init: function () { return { round: 1, inVisit: 0, rings: {}, pts: 0, shanghais: 0, darts: 0 }; },
+    step: function (st, d) {
+      if (SDT(d, st.round)) { st.pts += score(d); st.rings[d.ring] = 1; }
+      st.darts++;
+      if (++st.inVisit < 3) return;
+      if (st.rings.S && st.rings.D && st.rings.T) st.shanghais++;
+      st.round++; st.inVisit = 0; st.rings = {};
+    },
+    done: function (st, o) { return st.round > o.to; },
+    target: function (st, o) { var r = Math.min(st.round, o.to); return { label: String(r), regions: numRegions(r) }; },
+    progress: function (st, o) { return 'Number ' + Math.min(st.round, o.to) + ' of ' + o.to + ' · ' + dartOf3(st) + ' · ' + st.pts + ' pts'; },
+    score: function (st) {
+      return { value: st.pts, better: 'higher', text: st.pts + ' pts', detail: { shanghais: st.shanghais } };
+    },
+  };
+
+  // Halve-It: start on 40; visits at 15, 16, any double, 17, 18, any treble, 19, 20, bull. Darts on the target
+  // add their value (the inner bull counts as a double); a visit with none halves the score, rounded down.
+  var HALVE = [15, 16, 'D', 17, 18, 'T', 19, 20, 'B'];
+  var halveit = {
+    id: 'halveit', name: 'Halve-It',
+    summary: 'Start on 40. A visit each at 15, 16, any double, 17, 18, any treble, 19, 20 and the bull. A visit with no hit halves your score.',
+    defaults: {},
+    ROUNDS: HALVE,
+    on: function (d, t) {
+      if (t === 'D') return d.ring === 'D' || d.ring === 'DB';
+      if (t === 'T') return d.ring === 'T';
+      if (t === 'B') return d.ring === 'SB' || d.ring === 'DB';
+      return SDT(d, t);
+    },
+    init: function () { return { round: 0, inVisit: 0, hit: false, pts: 40, halvings: 0 }; },
+    step: function (st, d) {
+      if (halveit.on(d, HALVE[st.round])) { st.pts += score(d); st.hit = true; }
+      if (++st.inVisit < 3) return;
+      if (!st.hit) { st.pts = Math.floor(st.pts / 2); st.halvings++; }
+      st.round++; st.inVisit = 0; st.hit = false;
+    },
+    done: function (st) { return st.round >= HALVE.length; },
+    target: function (st) {
+      var t = HALVE[Math.min(st.round, HALVE.length - 1)], rg = [];
+      if (t === 'D') { for (var n = 1; n <= 20; n++) rg.push({ ring: 'D', n: n }); rg.push({ ring: 'DB', n: 50 }); return { label: 'Any double', regions: rg }; }
+      if (t === 'T') { for (var m = 1; m <= 20; m++) rg.push({ ring: 'T', n: m }); return { label: 'Any treble', regions: rg }; }
+      if (t === 'B') return { label: 'Bull', regions: BULLS };
+      return { label: String(t), regions: numRegions(t) };
+    },
+    progress: function (st) { return 'Visit ' + Math.min(st.round + 1, 9) + ' of 9 · ' + dartOf3(st) + ' · ' + st.pts + ' pts'; },
+    score: function (st) {
+      return { value: st.pts, better: 'higher', text: st.pts + ' pts', detail: { halvings: st.halvings } };
+    },
+  };
+
+  // 420: start on 420; visits at D1 … D20, then the inner bull. Each hit takes its value off; lower is better.
+  var d420 = {
+    id: 'd420', name: '420',
+    summary: 'Start on 420. A visit at each double from D1 to D20, then the bull; every hit takes its value off. Score: what is left, lower is better.',
+    defaults: {},
+    region: function (round) { return round >= 21 ? { ring: 'DB', n: 50 } : { ring: 'D', n: round }; },
+    init: function () { return { round: 1, inVisit: 0, pts: 420, hits: 0, darts: 0 }; },
+    step: function (st, d) {
+      if (same(d, d420.region(st.round))) { st.pts -= score(d); st.hits++; }
+      st.darts++;
+      if (++st.inVisit === 3) { st.round++; st.inVisit = 0; }
+    },
+    done: function (st) { return st.round > 21; },
+    target: function (st) { var r = d420.region(Math.min(st.round, 21)); return { label: code(r), regions: [r] }; },
+    progress: function (st) { return 'Visit ' + Math.min(st.round, 21) + ' of 21 · ' + dartOf3(st) + ' · ' + signed(st.pts) + ' left'; },
+    score: function (st) { return { value: st.pts, better: 'lower', text: signed(st.pts) + ' left', detail: { hits: st.hits, darts: st.darts } }; },
+  };
+
+  // Highscore: a set number of visits aimed anywhere; total points.
+  var highscore = {
+    id: 'highscore', name: 'Highscore',
+    summary: 'Score as much as you can in a set number of visits. Score: total points.',
+    defaults: { visits: 10 },
+    init: function () { return { darts: 0, pts: 0 }; },
+    step: function (st, d) { st.darts++; st.pts += score(d); },
+    done: function (st, o) { return st.darts >= 3 * o.visits; },
+    target: function () { return { label: 'Score', regions: [] }; },
+    progress: function (st, o) { return 'Visit ' + Math.min(Math.floor(st.darts / 3) + 1, o.visits) + ' of ' + o.visits + ' · ' + st.pts + ' pts'; },
+    score: function (st) {
+      var avg = st.darts ? Math.round(300 * st.pts / st.darts) / 100 : 0;
+      return { value: st.pts, better: 'higher', text: st.pts + ' pts', detail: { avg3: avg, darts: st.darts } };
+    },
+  };
+
+  // A1 drill (George Silberzahn): targets 20 … 13 (and the bull, as an option). A visit at each open target in
+  // turn; two singles of the number (any single, 013 decision 5; any bull) is a mark; five marks close a target.
+  // Score: passes through the list, lower is better (best 5).
+  var a1 = {
+    id: 'a1', name: 'A1 drill',
+    summary: 'Visits at 20 down to 13 in turn. Two singles in a visit is a mark; five marks close a number. Score: rounds needed, fewer is better.',
+    defaults: { bull: false },
+    list: function (o) { var l = [20, 19, 18, 17, 16, 15, 14, 13]; if (o.bull) l.push('B'); return l; },
+    init: function (o) { var l = a1.list(o), marks = {}; l.forEach(function (t) { marks[t] = 0; }); return { open: l, marks: marks, pos: 0, inVisit: 0, singles: 0, rounds: 1, darts: 0 }; },
+    counts: function (d, t) { return t === 'B' ? d.ring === 'SB' || d.ring === 'DB' : d.ring === 'S' && d.n === t; },
+    step: function (st, d) {
+      var t = st.open[st.pos];
+      if (a1.counts(d, t)) st.singles++;
+      st.darts++;
+      if (++st.inVisit < 3) return;
+      if (st.singles >= 2 && ++st.marks[t] === 5) st.open.splice(st.pos, 1); else st.pos++;
+      if (st.pos >= st.open.length && st.open.length) { st.pos = 0; st.rounds++; }
+      st.inVisit = 0; st.singles = 0;
+    },
+    done: function (st) { return !st.open.length; },
+    target: function (st) {
+      var t = st.open[st.pos];
+      if (t === undefined) return { label: '', regions: [] };
+      return t === 'B' ? { label: 'Bull', regions: BULLS } : { label: 'S' + t, regions: [{ ring: 'S', n: t }] };
+    },
+    progress: function (st, o) {
+      var t = st.open[st.pos], all = a1.list(o).length;
+      if (t === undefined) return 'All ' + all + ' closed in ' + plural(st.rounds, 'round');
+      return 'Round ' + st.rounds + ' · ' + (t === 'B' ? 'Bull' : t) + ': ' + st.marks[t] + ' of 5 marks · ' + dartOf3(st) + ' · ' + (all - st.open.length) + ' of ' + all + ' closed';
+    },
+    score: function (st) { return { value: st.rounds, better: 'lower', text: plural(st.rounds, 'round') + ' · ' + plural(st.darts, 'dart'), detail: { rounds: st.rounds, darts: st.darts } }; },
+  };
+
+  // Round the World Scoring (Points Around the World): a visit at each of 1–20; single 1, double 2, treble 3.
+  var RTW_PTS = { S: 1, D: 2, T: 3 };
+  var rtw = {
+    id: 'rtw', name: 'Round the World Scoring',
+    summary: 'A visit at each number from 1 to 20. A single scores 1, a double 2, a treble 3. Score: points, out of 180.',
+    defaults: {},
+    init: function () { return { round: 1, inVisit: 0, pts: 0, hits: 0, darts: 0 }; },
+    step: function (st, d) {
+      if (SDT(d, st.round)) { st.pts += RTW_PTS[d.ring]; st.hits++; }
+      st.darts++;
+      if (++st.inVisit === 3) { st.round++; st.inVisit = 0; }
+    },
+    done: function (st) { return st.round > 20; },
+    target: function (st) { var r = Math.min(st.round, 20); return { label: String(r), regions: numRegions(r) }; },
+    progress: function (st) { return 'Number ' + Math.min(st.round, 20) + ' of 20 · ' + dartOf3(st) + ' · ' + st.pts + ' pts'; },
+    score: function (st) { return { value: st.pts, better: 'higher', text: st.pts + ' pts', detail: { hits: st.hits, darts: st.darts, rate: pct(st.hits, st.darts) } }; },
+  };
+
+  // FR-003 (013): picker groups; DRILLS follows the same order
+  var GROUPS = [
+    { name: 'Scoring', ids: ['s99', 'highscore', 'target', 'a1'] },
+    { name: 'Doubles', ids: ['doubles', 'bobs27', 'd420'] },
+    { name: 'Checkouts', ids: ['c121', 'catch40'] },
+    { name: 'All round', ids: ['atc', 'rtw', 'shanghai', 'halveit', 'jdc'] },
+  ];
+  var ALL = [atc, bobs27, c121, doubles, target, s99, catch40, jdc, shanghai, halveit, d420, highscore, a1, rtw], BY = {};
+  ALL.forEach(function (d) { BY[d.id] = d; });
+  var DRILLS = [];
+  GROUPS.forEach(function (g) { g.ids.forEach(function (id) { DRILLS.push(BY[id]); }); });
 
   // ---------- Attempts ----------
   function uid() { return Math.random().toString(36).slice(2, 10); }
@@ -269,6 +502,9 @@ var Drills = (function () {
       case 'c121': return String(o.attempts);
       case 'doubles': return o.target + ':' + o.n;
       case 'target': return o.target + ':' + o.n;
+      case 'shanghai': return String(o.to);
+      case 'highscore': return String(o.visits);
+      case 'a1': return o.bull ? 'bull' : 'nobull';
       default: return '';
     }
   }
@@ -279,6 +515,9 @@ var Drills = (function () {
     }
     if (drillId === 'c121') return key + ' attempts';
     if (drillId === 'doubles' || drillId === 'target') { var p = key.split(':'); return (p[0] === 'random' ? 'Random doubles' : p[0]) + ', ' + p[1] + ' darts'; }
+    if (drillId === 'shanghai') return '1 to ' + key;
+    if (drillId === 'highscore') return key + ' visits';
+    if (drillId === 'a1') return key === 'bull' ? '20 to 13 and the bull' : '20 to 13';
     return '';
   }
   function isBetter(a, b, better) { return better === 'lower' ? a < b : a > b; }
@@ -304,7 +543,7 @@ var Drills = (function () {
     var o = optsOf(a), st = d.init(o), out = [];
     a.events.forEach(function (ev) {
       var t = null;
-      if (d.id === 'c121') t = st.rem === 50 ? 'Bull' : st.rem >= 2 && st.rem <= 40 && st.rem % 2 === 0 ? 'D' + st.rem / 2 : null;
+      if (d.id === 'c121' || d.id === 'catch40') t = st.rem === 50 ? 'Bull' : st.rem >= 2 && st.rem <= 40 && st.rem % 2 === 0 ? 'D' + st.rem / 2 : null;
       else if (!d.done(st, o)) {
         var rg = d.target(st, o).regions;
         if (rg.length === 1 && (rg[0].ring === 'D' || rg[0].ring === 'DB')) t = rg[0].ring === 'DB' ? 'Bull' : 'D' + rg[0].n;
@@ -316,7 +555,7 @@ var Drills = (function () {
   }
 
   return {
-    DRILLS: DRILLS, get: function (id) { return BY[id]; }, DOUBLES: DOUBLES, aimPoint: aimPoint, code: code, parse: parse,
+    DRILLS: DRILLS, GROUPS: GROUPS, get: function (id) { return BY[id]; }, DOUBLES: DOUBLES, aimPoint: aimPoint, code: code, parse: parse,
     newAttempt: newAttempt, replay: replay, add: add, undo: undo, options: optsOf,
     done: call('done'), target: call('target'), progress: call('progress'), score: scoreOf,
     summarize: summarize, doubleDarts: doubleDarts, variantKey: variantKey, variantLabel: variantLabel, isBetter: isBetter, attemptsOf: attemptsOf, best: best,
