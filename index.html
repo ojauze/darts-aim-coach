@@ -520,6 +520,11 @@ a.ghost{display:inline-grid;place-items:center;text-decoration:none}
             <textarea id="sText" aria-label="Exported or imported data"></textarea>
             <div class="drow"><a class="ghost" id="sDl" download hidden>Download file</a><button class="ghost" id="sPick" type="button" hidden>Choose a file</button><button class="ghost" id="sDoImport" hidden>Import this backup</button><input type="file" id="sFile" accept=".json,application/json" hidden></div>
           </div>
+          <form id="sMap" class="opt" hidden>
+            <p class="sub" id="sMapSub"></p>
+            <div id="sMapRows"></div>
+            <div class="drow"><button class="primary" id="sMapGo" type="submit">Import</button><button class="ghost" id="sMapNo" type="button">Cancel</button></div>
+          </form>
           <form id="sDelForm" class="opt" hidden>
             <label class="sub" for="sDelText" id="sDelSub"></label>
             <div class="drow"><input class="field" id="sDelText" autocomplete="off" autocapitalize="characters" placeholder="DELETE"><button class="ghost danger" id="sDelGo" type="submit" disabled>Delete</button><button class="ghost" id="sDelNo" type="button">Cancel</button></div>

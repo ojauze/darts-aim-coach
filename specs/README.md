@@ -46,6 +46,7 @@ A spec moves through these statuses: **Draft → Accepted → Planned → Implem
 | [011](011-coach/spec.md) | Coach: tips from your recent games | P2 | Implemented (deployed and checked on iPhone) |
 | [012](012-screen-awake/spec.md) | Screen stays on while you play | P2 | Implemented (deployed and checked on iPhone) |
 | [013](013-more-drills/spec.md) | More drills: Catch 40, JDC, Shanghai, Halve-It, 420, Highscore, A1, Round the World Scoring | P2 | Implemented (deployed and checked on iPhone) |
+| [014](014-mdt-import/spec.md) | Import from My Dart Training (and a Number scoring drill) | P2 | Built, not deployed |
 
 All open questions were resolved on 2026-12-27; each spec ends with its decisions log. Every Play & Train spec now has a `plan.md` and `tasks.md`. The 001 plan also holds the shared groundwork (file split, IndexedDB storage, shared players, tab bar, Node tests) that later plans build on.
 

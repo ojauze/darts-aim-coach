@@ -449,14 +449,40 @@ var Drills = (function () {
     score: function (st) { return { value: st.pts, better: 'higher', text: st.pts + ' pts', detail: { hits: st.hits, darts: st.darts, rate: pct(st.hits, st.darts) } }; },
   };
 
+  // Number scoring (spec 014, MDT "Scoring"): N darts at one number (15–20) or the bull.
+  // Single 1, double 2, treble 3; at the bull, outer 1 and inner 2. Score: points (max 3N); first and second 50.
+  var numscore = {
+    id: 'numscore', name: 'Number scoring',
+    summary: 'Darts at one number: a single scores 1, a double 2, a treble 3. Score: points, more is better.',
+    defaults: { target: '20', n: 100 },
+    marks: function (d, t) {
+      if (t === 'Bull') return d.ring === 'SB' ? 1 : d.ring === 'DB' ? 2 : 0;
+      return SDT(d, +t) ? RTW_PTS[d.ring] : 0;
+    },
+    init: function () { return { darts: 0, pts: 0, hits: 0, first: 0 }; },
+    step: function (st, d, o) {
+      var m = numscore.marks(d, String(o.target));
+      st.darts++; st.pts += m; if (m) st.hits++;
+      if (st.darts <= 50) st.first = st.pts;
+    },
+    done: function (st, o) { return st.darts >= o.n; },
+    target: function (st, o) { var t = String(o.target); return t === 'Bull' ? { label: 'Bull', regions: BULLS } : { label: t, regions: numRegions(+t) }; },
+    progress: function (st, o) { return 'Dart ' + Math.min(st.darts + 1, o.n) + ' of ' + o.n + ' · ' + st.pts + ' pts'; },
+    score: function (st, o) {
+      var detail = { hits: st.hits, darts: st.darts, rate: pct(st.hits, st.darts), first: null, second: null };
+      if (o.n >= 100) { detail.first = st.first; detail.second = st.pts - st.first; }
+      return { value: st.pts, better: 'higher', text: st.pts + ' pts', detail: detail };
+    },
+  };
+
   // FR-003 (013): picker groups; DRILLS follows the same order
   var GROUPS = [
-    { name: 'Scoring', ids: ['s99', 'highscore', 'target', 'a1'] },
+    { name: 'Scoring', ids: ['s99', 'highscore', 'target', 'numscore', 'a1'] },
     { name: 'Doubles', ids: ['doubles', 'bobs27', 'd420'] },
     { name: 'Checkouts', ids: ['c121', 'catch40'] },
     { name: 'All round', ids: ['atc', 'rtw', 'shanghai', 'halveit', 'jdc'] },
   ];
-  var ALL = [atc, bobs27, c121, doubles, target, s99, catch40, jdc, shanghai, halveit, d420, highscore, a1, rtw], BY = {};
+  var ALL = [atc, bobs27, c121, doubles, target, s99, catch40, jdc, shanghai, halveit, d420, highscore, a1, rtw, numscore], BY = {};
   ALL.forEach(function (d) { BY[d.id] = d; });
   var DRILLS = [];
   GROUPS.forEach(function (g) { g.ids.forEach(function (id) { DRILLS.push(BY[id]); }); });
@@ -505,6 +531,7 @@ var Drills = (function () {
       case 'shanghai': return String(o.to);
       case 'highscore': return String(o.visits);
       case 'a1': return o.bull ? 'bull' : 'nobull';
+      case 'numscore': return o.target + ':' + o.n;
       default: return '';
     }
   }
@@ -518,6 +545,7 @@ var Drills = (function () {
     if (drillId === 'shanghai') return '1 to ' + key;
     if (drillId === 'highscore') return key + ' visits';
     if (drillId === 'a1') return key === 'bull' ? '20 to 13 and the bull' : '20 to 13';
+    if (drillId === 'numscore') { var q = key.split(':'); return q[0] + ', ' + q[1] + ' darts'; }
     return '';
   }
   function isBetter(a, b, better) { return better === 'lower' ? a < b : a > b; }

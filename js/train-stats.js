@@ -91,6 +91,11 @@ var TrainStats = (function () {
     if (id === 'shanghai') return { shanghais: sum(function (st) { return st.shanghais; }), of: sts.length };
     if (id === 'halveit') return { halvings: mean(sts.map(function (st) { return st.halvings; })), never: sts.filter(function (st) { return !st.halvings; }).length, of: sts.length };
     if (id === 'd420' || id === 'rtw') return hd();
+    if (id === 'numscore') {
+      var big = o.n >= 100;
+      return { hits: sum(function (st) { return st.hits; }), darts: sum(function (st) { return st.darts; }),
+        per100: big ? mean(sts.map(function (st) { return st.first; })) : null, second: big ? mean(sts.map(function (st) { return st.pts - st.first; })) : null };
+    }
     if (id === 'highscore') { var hdarts = sum(function (st) { return st.darts; }); return { avg3: hdarts ? 3 * sum(function (st) { return st.pts; }) / hdarts : null }; }
     if (id === 'a1') return { darts: mean(sts.map(function (st) { return st.darts; })) };
     return {};

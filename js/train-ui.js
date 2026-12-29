@@ -103,6 +103,9 @@ function renderSetup() {
     h += seg('Numbers', 'to', [[7, '1 to 7'], [10, '1 to 10'], [20, '1 to 20']]);
   } else if (d.id === 'highscore') {
     h += seg('Visits', 'visits', [[3, '3'], [10, '10'], [20, '20']]);
+  } else if (d.id === 'numscore') {
+    h += chips('Number', 'target', ['20', '19', '18', '17', '16', '15', 'Bull']);
+    h += seg('Darts', 'n', [[30, '30'], [50, '50'], [100, '100']]);
   } else if (d.id === 'a1') {
     h += seg('Bull at the end', 'bull', [[false, 'Off'], [true, 'On']]);
     h += '<p class="sub">Any single of the number counts (the original drill asks for the outer single).</p>';
@@ -284,6 +287,7 @@ function more(a, sc) {
   if (a.drillId === 'd420') return `<p class="sub">Hit ${dt.hits} of ${dt.darts} darts at the double. Zero or less is the benchmark.</p>`;
   if (a.drillId === 'highscore') return `<p class="sub">3-dart average ${dt.avg3.toFixed(2)}.</p>`;
   if (a.drillId === 'a1') return `<p class="sub">${plural(dt.darts, 'dart')}. The best possible is 5 rounds.</p>`;
+  if (a.drillId === 'numscore') return `<p class="sub">Hit ${dt.hits} of ${dt.darts} darts (${Math.round(dt.rate)}%).${dt.first !== null ? ` First 50: ${dt.first} pts, second 50: ${dt.second}.` : ''}</p>`;
   if (a.drillId === 'rtw') return `<p class="sub">Hit ${dt.hits} of ${dt.darts} darts (${Math.round(dt.rate)}%).</p>`;
   return '';
 }

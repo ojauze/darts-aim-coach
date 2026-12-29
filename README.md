@@ -64,6 +64,7 @@ On Android, Chrome offers **Install app** from its menu.
 | `js/bot.js` | Dartbot: spread, aiming policy, where each dart lands, leg simulation (no screen code) |
 | `js/bot-levels.js` | The spread for each Dartbot level, written by `tools/calibrate-bot.js` |
 | `tools/calibrate-bot.js` | Calibrates the Dartbot levels by simulating legs (Node only, not shipped) |
+| `tools/mdt-convert.js` | Converts a My Dart Training backup (`.mdt`) into this app's backup file (spec 014; Node 22, not shipped) |
 | `js/drills.js` | Training drill rules: Around the clock, Bob's 27, 121 checkout, doubles, target practice, Scoring 99 (no screen code) |
 | `js/train-stats.js` | Training stats: per-drill figures from finished attempts (spec 008, no screen code) |
 | `js/train-ui.js` | Train tab: drill picker, setup, drill screen, finish screen, and the checkout reference table |
@@ -105,5 +106,11 @@ node tools/calibrate-bot.js
 ```
 
 The switch from treble 20 to treble 19 comes at σ ≈ 16.9 mm. The paper gives 16.4 mm, but its coarser point-sampled grid explains the gap; the two targets are within 0.1 points of each other there.
+
+To bring over a My Dart Training history, convert its backup on a computer with Node 22, move the `mdt-import-….json` it writes to the phone, then use **Stats → History → Import backup → Choose a file**. The app asks whose history each MDT player is. Neither file belongs in the repository (`.gitignore`):
+
+```
+node tools/mdt-convert.js path/to/backup.mdt
+```
 
 Your throws are stored only in the browser on your device. Use **Sessions → Copy all data** to keep a backup.

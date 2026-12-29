@@ -156,7 +156,7 @@ function trainValue(drillId, o, v) {
   if (drillId === 'bobs27') return `${Math.round(v)} pts`;
   if (drillId === 'c121') return `${Math.round(v)}`;
   if (drillId === 'doubles' || drillId === 'target') return `${v.toFixed(1)}%`;
-  if (['catch40', 'jdc', 'shanghai', 'halveit', 'highscore', 'rtw'].includes(drillId)) return `${Math.round(v)} pts`;
+  if (['catch40', 'jdc', 'shanghai', 'halveit', 'highscore', 'rtw', 'numscore'].includes(drillId)) return `${Math.round(v)} pts`;
   if (drillId === 'd420') { const r = Math.round(v); return `${r < 0 ? '\u2212' + -r : r} left`; }
   if (drillId === 'a1') return `${v.toFixed(1)} rounds`;
   return v.toFixed(2);
@@ -238,6 +238,9 @@ function trainMore(list, o) {
       return tiles(tile(x.halvings.toFixed(1), 'halvings per attempt') + tile(`${x.never} of ${x.of}`, 'never halved'));
     case 'd420': case 'rtw':
       return tiles(tile(pctOf(x.hits, x.darts), `hit, ${x.hits} of ${plural(x.darts, 'dart')}`));
+    case 'numscore':
+      return tiles(tile(pctOf(x.hits, x.darts), `hit, ${x.hits} of ${plural(x.darts, 'dart')}`) +
+        (x.per100 !== null ? tile(f1(x.per100), 'first 50, average') + tile(f1(x.second), 'second 50, average') : ''));
     case 'highscore':
       return tiles(tile(f1(x.avg3), '3-dart average, all attempts'));
     case 'a1':
@@ -333,7 +336,7 @@ function drillEntries() {
 }
 function drillRow(e) {
   const m = e.match, d = Drills.get(m.drillId), v = Drills.variantLabel(m.drillId, m.summary.variant);
-  return `<li><div class="drow0"><span class="grow"><b>${esc(d ? d.name : 'Drill')}</b><small>${when(e.date, true)}${v ? ' · ' + esc(v) : ''}</small></span>
+  return `<li><div class="drow0"><span class="grow"><b>${esc(d ? d.name : 'Drill')}</b><small>${when(e.date, true)}${v ? ' · ' + esc(v) : ''}${m.imported === 'mdt' ? ' · from My Dart Training' : ''}</small></span>
       <span class="hv dv">${esc(m.summary.text)}</span></div></li>`;
 }
 function renderHistory(entries) {
@@ -342,7 +345,7 @@ function renderHistory(entries) {
       <span class="grow"><b>Cricket ${esc(opponents(e.match, S.pid))}</b><small>${when(e.date, true)} · ${e.match.playerIds.length > 1 ? resultText(e.match, e.summary, S.pid) : plural(e.s.visits, 'visit')}</small></span>
       <span class="hv">${e.s.mpr === null ? '–' : e.s.mpr.toFixed(2)}<small>MPR</small></span></button></li>`;
   $('sList').innerHTML = page.length ? page.map(e => e.drill ? drillRow(e) : e.game === 'cricket' ? cricketRow(e) : `<li><button data-m="${e.matchId}">
-      <span class="grow"><b>${e.startScore} ${esc(opponents(e.match, S.pid))}</b><small>${when(e.date, true)} · ${resultText(e.match, e.summary, S.pid)}</small></span>
+      <span class="grow"><b>${e.startScore} ${esc(opponents(e.match, S.pid))}</b><small>${when(e.date, true)} · ${resultText(e.match, e.summary, S.pid)}${e.match.imported === 'mdt' ? ' · from My Dart Training' : ''}</small></span>
       <span class="hv">${f1(e.s.avg3)}<small>avg</small></span></button></li>`).join('')
     : `<li class="sub">No finished matches or drills for ${esc(nameOf(S.pid))} yet.</li>`;
   $('sMore').hidden = list.length <= S.shown;
@@ -358,7 +361,7 @@ function openMatch(id, confirming) {
   const s = m.settings, OUT = { double: 'double-out', master: 'master-out', straight: 'straight-out' };
   $('mdTitle').textContent = `${s.startScore} ${opponents(m, S.pid)}`;
   const fmtTxt = s.format.type === 'leg' ? 'single leg' : s.format.type === 'legs' ? `first to ${s.format.legs} legs` : `first to ${s.format.sets} sets of ${s.format.legs} legs`;
-  $('mdSub').textContent = `${when(m.createdAt, true)} · ${OUT[s.checkOut]}${s.checkIn === 'double' ? ', double-in' : ''}, ${fmtTxt}` + (sum && sum.winnerId && m.playerIds.length > 1 ? ` · ${nameOf(sum.winnerId)} won` : '');
+  $('mdSub').textContent = `${when(m.createdAt, true)} · ${OUT[s.checkOut]}${s.checkIn === 'double' ? ', double-in' : ''}, ${fmtTxt}` + (sum && sum.winnerId && m.playerIds.length > 1 ? ` · ${nameOf(sum.winnerId)} won` : '') + (m.imported === 'mdt' ? ' · Imported from My Dart Training' : '');
   $('mdTable').innerHTML = sum ? '<tr><th>Player</th><th>Avg</th><th>First 9</th><th>Checkout</th><th>Top</th><th>180s</th></tr>' +
     sum.players.map(p => `<tr><td>${esc(nameOf(p.playerId))}</td><td><b>${f1(p.avg3)}</b></td><td>${f1(p.first9.avg)}</td><td>${pct(p.checkoutPct)}</td><td>${p.highestVisit}</td><td>${p.bands['180']}</td></tr>`).join('') : '';
   // FR-011: visit-by-visit log of each leg
@@ -527,6 +530,45 @@ $('sDoImport').onclick = async () => {
   let d;
   try { d = JSON.parse($('sText').value); } catch (e) { $('sMsg').textContent = 'That is not a backup from this app: it could not be read.'; return; }
   if (!d || d.app !== 'aim-coach' || d.kind !== 'backup') { $('sMsg').textContent = 'That is not a full backup. For aim sessions only, use Sessions › Import in the aim coach.'; return; }
+  if (d.source === 'mdt') { askMdtPlayers(d); return; }
+  await importBackup(d);
+};
+// Spec 014 FR-004: a converted My Dart Training file says whose history it is before it is imported
+let mdtData = null;
+function askMdtPlayers(d) {
+  const have = new Set(S.matches.map(m => m.id));
+  d.matches = (d.matches || []).filter(m => m && Array.isArray(m.playerIds) && !have.has(m.id)); // FR-003: only what is new
+  if (!d.matches.length) { $('sMsg').textContent = 'Nothing new to import: everything in that file is already here.'; return; }
+  const humans = S.players.filter(p => !p.isBot), people = (d.players || []).filter(p => p && p.mdt && !p.isBot);
+  const used = new Set(); (d.matches || []).forEach(m => (m.playerIds || []).forEach(id => used.add(id)));
+  const rows = people.filter(p => used.has(p.id));
+  const guess = p => { const same = humans.find(h => h.name.trim().toLowerCase() === p.name.trim().toLowerCase()); return same ? same.id : p.mdt.kind === 'profile' && humans[0] ? humans[0].id : 'new'; };
+  const count = id => (d.matches || []).filter(m => (m.playerIds || []).includes(id)).length;
+  mdtData = d;
+  $('sMapSub').textContent = `This file comes from My Dart Training. Choose whose history each of its players is.`;
+  $('sMapRows').innerHTML = rows.map(p => `<div class="opt"><label class="lab" for="map-${esc(p.id)}">${p.mdt.kind === 'profile' ? 'Solo games' : esc(p.name)} <small>(${plural(count(p.id), 'game')})</small></label>
+    <select class="field" id="map-${esc(p.id)}" data-mdt="${esc(p.id)}">${humans.map(h => `<option value="${esc(h.id)}"${guess(p) === h.id ? ' selected' : ''}>${esc(h.name)}</option>`).join('')}
+    <option value="new"${guess(p) === 'new' ? ' selected' : ''}>New player: ${esc(p.mdt.kind === 'profile' ? 'Me' : p.name)}</option></select></div>`).join('');
+  $('sOut').hidden = true; $('sMap').hidden = false; $('sMsg').textContent = '';
+}
+$('sMapNo').onclick = () => { $('sMap').hidden = true; mdtData = null; };
+$('sMap').onsubmit = async e => {
+  e.preventDefault();
+  const d = mdtData; if (!d) return;
+  const map = {}; $('sMapRows').querySelectorAll('select[data-mdt]').forEach(s => { map[s.dataset.mdt] = s.value; });
+  const to = id => map[id] === undefined || map[id] === 'new' ? id : map[id];
+  const clash = (d.matches || []).find(m => new Set(m.playerIds.map(to)).size < m.playerIds.length);
+  const mdtName = id => (d.players.find(p => p.id === id) || {}).name || 'Player';
+  if (clash) { $('sMsg').textContent = `${clash.playerIds.map(mdtName).join(' and ')} played each other: choose a different player for each.`; return; }
+  const inUse = new Set(); d.matches.forEach(m => m.playerIds.forEach(id => inUse.add(id)));
+  d.players = d.players.filter(p => inUse.has(p.id) && (p.isBot || map[p.id] === 'new')).map(p => {
+    const c = Object.assign({}, p); if (c.mdt && c.mdt.kind === 'profile') c.name = 'Me'; delete c.mdt; return c;
+  });
+  d.matches.forEach(m => { m.playerIds = m.playerIds.map(to); if (m.winnerId) m.winnerId = to(m.winnerId); });
+  $('sMap').hidden = true; mdtData = null;
+  await importBackup(d);
+};
+async function importBackup(d) {
   const have = { players: new Set(S.players.map(p => p.id)), matches: new Set(S.matches.map(m => m.id)), sessions: new Set(S.sessions.map(s => s.id)) };
   const ops = [], n = { players: 0, matches: 0, sessions: 0 }, skipped = { bad: 0 };
   (d.players || []).forEach(p => { if (p && typeof p.id === 'string' && typeof p.name === 'string' && !have.players.has(p.id)) { ops.push({ store: 'players', put: p }); n.players++; } });
@@ -548,7 +590,7 @@ $('sDoImport').onclick = async () => {
   $('sOut').hidden = true;
   $('sMsg').textContent = `Imported ${plural(n.players, 'player')}, ${plural(n.matches, 'match')} and ${plural(n.sessions, 'aim session')}.` + (skipped.bad ? ` ${plural(skipped.bad, 'damaged match')} skipped.` : '');
   bus.emit('players'); await load(); render();
-};
+}
 const deletable = () => S.matches.filter(m => m.status !== 'in-progress');
 $('sDelAll').onclick = () => {
   const n = deletable().length;

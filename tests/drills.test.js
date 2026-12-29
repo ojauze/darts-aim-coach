@@ -388,7 +388,7 @@ test('013 AS-13: Round the World Scoring counts 1, 2, 3; maximum 180', () => {
 test('013 AS-14 and FR-005: four picker groups hold every drill once; Catch 40 doubles count as in 121', () => {
   assert.deepEqual(Dr.GROUPS.map(g => g.name), ['Scoring', 'Doubles', 'Checkouts', 'All round']);
   const ids = Dr.GROUPS.flatMap(g => g.ids);
-  assert.equal(ids.length, 14); assert.equal(new Set(ids).size, 14);
+  assert.equal(ids.length, 15); assert.equal(new Set(ids).size, 15);
   assert.deepEqual(Dr.DRILLS.map(d => d.id), ids);
   const r = play('catch40', {}, [T(15), Dd(8)]);
   assert.deepEqual(Dr.doubleDarts(r.a), [{ target: 'D8', hit: true }]);
@@ -398,4 +398,16 @@ test('013 AS-14 and FR-005: four picker groups hold every drill once; Catch 40 d
     Dr.undo(x.a); assert.equal(x.a.events.length, 1);
     assert.ok(Dr.summarize(x.a).text, id);
   }
+});
+
+// ---------- Spec 014: Number scoring ----------
+test('014 AS-10: Number scoring marks S1, D2, T3; bull 1 and 2; first and second 50', () => {
+  let r = play('numscore', { target: '20', n: 30 }, [S(20), Dd(20), T(20), ...rep([M], 27)]);
+  assert.ok(Dr.done(r.a, r.st)); assert.equal(sc(r).value, 6); assert.equal(sc(r).detail.hits, 3); assert.equal(sc(r).detail.first, null);
+  r = play('numscore', { target: 'Bull', n: 30 }, [SB, DB, S(20), ...rep([M], 27)]);
+  assert.equal(sc(r).value, 3);
+  r = play('numscore', { target: '19', n: 100 }, [...rep([T(19)], 50), ...rep([S(19)], 50)]);
+  assert.equal(sc(r).value, 200); assert.equal(sc(r).detail.first, 150); assert.equal(sc(r).detail.second, 50);
+  assert.equal(Dr.variantKey(r.a), '19:100'); assert.equal(Dr.variantLabel('numscore', '19:100'), '19, 100 darts');
+  assert.ok(Dr.GROUPS[0].ids.includes('numscore'));
 });
