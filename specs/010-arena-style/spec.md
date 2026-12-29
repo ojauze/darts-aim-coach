@@ -42,6 +42,6 @@ Give the app the look of a televised darts event: a dark arena, bright red for w
 
 ## Decisions
 
-1. **Dark only** (2026-12-28). The reference is dark, and a dark screen suits a darts room. The light palette is removed rather than kept half-styled.
+1. **Dark only** (2026-12-28). The reference is dark, and a dark screen suits a darts room. The light palette is removed rather than kept half-styled. This broke constitution §7 (light and dark themes); §7 was amended to one dark theme on 2026-12-29 (constitution 1.2).
 2. **Green becomes blue in the interface** (2026-12-28). The reference has no green; blue takes its place for trebles, Enter and good results. The board keeps green.
 3. **Fonts from Google Fonts**, as before (Bebas Neue and Figtree are open licence); the service worker caches them after the first visit.

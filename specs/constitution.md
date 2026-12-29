@@ -2,6 +2,7 @@
 
 These principles govern every feature of Darts aim coach. A spec or plan that breaks one must say so and explain why. Changing a principle means editing this file in its own commit.
 
+Version 1.2, 2026-12-29: §7 has one dark theme instead of light and dark themes (spec 010).
 Version 1.1, 2026-12-27: §5 now includes the shared player list.
 
 ## 1. A phone app at the oche
@@ -46,7 +47,7 @@ Each set must work without the other. When they connect (for example, game darts
 
 ## 7. Accessible and readable
 
-- Light and dark themes, visible keyboard focus, and motion that respects reduced-motion settings.
+- One dark theme (spec 010, arena style), with text contrast at WCAG AA (4.5:1) or more; visible keyboard focus; motion that respects reduced-motion settings.
 - Text is at least 13 px; body text 16 px.
 - Colour never carries meaning alone; a label or shape does too.
 - Any sound (voice caller) is optional, with an on-screen equivalent.
