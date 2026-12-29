@@ -1,6 +1,6 @@
 # 012: Screen stays on while you play
 
-**Status:** In progress: [tasks](tasks.md)
+**Status:** Implemented 2026-12-29, checked on iPhone: [tasks](tasks.md)
 **Feature set:** Play & Train
 **Priority:** P2
 **Depends on:** 001 X01, 002 Cricket, 004 drills
