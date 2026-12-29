@@ -1,6 +1,6 @@
 # 014: Import from My Dart Training
 
-**Status:** Built 2026-12-29, checked in the browser; not yet deployed: [plan](plan.md), [tasks](tasks.md)
+**Status:** Implemented 2026-12-29 (deployed and checked on iPhone): [plan](plan.md), [tasks](tasks.md)
 **Feature set:** Play & Train
 **Priority:** P2
 **Depends on:** 004 and 013 (drills), 001 (X01), 005 (backup import)
